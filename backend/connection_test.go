@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -136,7 +137,7 @@ func TestManifestOptionalFieldsDefaultToEmptyString(t *testing.T) {
 	if err := json.Unmarshal(data, &manifest); err != nil {
 		t.Fatal(err)
 	}
-	requiredDefaults := map[string]string{"session_token": "", "bucket": ""}
+	requiredDefaults := map[string]string{"session_token": "", "bucket": "", "public_url_base": ""}
 	for _, contribution := range manifest.Contributions {
 		if contribution.ID != pluginID+".connection" {
 			continue
@@ -153,6 +154,109 @@ func TestManifestOptionalFieldsDefaultToEmptyString(t *testing.T) {
 	}
 	if len(requiredDefaults) > 0 {
 		t.Fatalf("missing optional connection fields with empty defaults: %v", requiredDefaults)
+	}
+}
+
+func TestParseConnectionPublicURLBase(t *testing.T) {
+	testCases := []struct {
+		name     string
+		value    any
+		expected string
+		rejected bool
+	}{
+		{name: "missing", value: nil, expected: ""},
+		{name: "blank", value: "   ", expected: ""},
+		{name: "origin", value: "https://cdn.example.com", expected: "https://cdn.example.com"},
+		{name: "trailing slash", value: "https://cdn.example.com/", expected: "https://cdn.example.com"},
+		{name: "with path", value: "https://cdn.example.com/assets/", expected: "https://cdn.example.com/assets"},
+		{name: "invisible padding", value: "\u200bhttps://cdn.example.com ", expected: "https://cdn.example.com"},
+		{name: "query rejected", value: "https://cdn.example.com/?token=1", rejected: true},
+		{name: "fragment rejected", value: "https://cdn.example.com/#top", rejected: true},
+		{name: "ftp rejected", value: "ftp://cdn.example.com", rejected: true},
+		{name: "bare host rejected", value: "cdn.example.com", rejected: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			params := map[string]any{
+				"connection": map[string]any{
+					"id":       "connection-1",
+					"username": "access-key",
+					"external_config": map[string]any{
+						"endpoint":        "https://s3.example.com",
+						"public_url_base": testCase.value,
+					},
+					"connection_secrets": map[string]any{"secret_key": "secret-key"},
+				},
+			}
+			config, pluginError := parseConnection(params)
+			if testCase.rejected {
+				if pluginError == nil {
+					t.Fatal("expected the public URL base to be rejected")
+				}
+				return
+			}
+			if pluginError != nil {
+				t.Fatal(pluginError.Message)
+			}
+			if config.publicURLBase != testCase.expected {
+				t.Errorf("unexpected public URL base: got %q, want %q", config.publicURLBase, testCase.expected)
+			}
+		})
+	}
+}
+
+func TestVerifyBucketByListingCarriesBasePathPrefix(t *testing.T) {
+	for _, testCase := range []struct {
+		name       string
+		basePath   string
+		wantPrefix string
+	}{
+		{name: "with base path", basePath: "site", wantPrefix: "site/"},
+		{name: "whole bucket", basePath: "", wantPrefix: ""},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			var requestedPrefix string
+			client, err := minio.New("s3.example.com", &minio.Options{
+				Creds: credentials.NewStaticV4("access-key", "secret-key", ""), Region: "us-east-1", Secure: true, MaxRetries: 1,
+				Transport: connectionTestTransport(func(request *http.Request) (*http.Response, error) {
+					requestedPrefix = request.URL.Query().Get("prefix")
+					body := `<?xml version="1.0" encoding="UTF-8"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>example-bucket</Name><Prefix></Prefix><KeyCount>0</KeyCount><MaxKeys>1</MaxKeys><Delimiter>/</Delimiter></ListBucketResult>`
+					return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{"Content-Type": []string{"application/xml"}}}, nil
+				}),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			connection := &s3Connection{client: client, bucket: "example-bucket", basePath: testCase.basePath}
+			if verifyError := verifyBucketByListing(context.Background(), connection); verifyError != nil {
+				t.Fatal(verifyError)
+			}
+			if requestedPrefix != testCase.wantPrefix {
+				t.Fatalf("unexpected probe prefix: got %q, want %q", requestedPrefix, testCase.wantPrefix)
+			}
+		})
+	}
+}
+
+func TestListBucketsReportsPublicURLBase(t *testing.T) {
+	client, err := minio.New("s3.example.com", &minio.Options{
+		Creds: credentials.NewStaticV4("access-key", "secret-key", ""), Region: "us-east-1", Secure: true, MaxRetries: 1,
+		Transport: connectionTestTransport(func(request *http.Request) (*http.Response, error) {
+			body := `<?xml version="1.0" encoding="UTF-8"?><ListAllMyBucketsResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Owner><ID>id</ID><DisplayName>name</DisplayName></Owner><Buckets><Bucket><Name>example-bucket</Name><CreationDate>2024-01-01T00:00:00.000Z</CreationDate></Bucket></Buckets></ListAllMyBucketsResult>`
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{"Content-Type": []string{"application/xml"}}}, nil
+		}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	connection := &s3Connection{client: client, publicURLBase: "https://cdn.example.com"}
+	instance := &plugin{connections: map[string]*s3Connection{"connection-1": connection}}
+	result, pluginError := instance.listBuckets(context.Background(), connection, map[string]any{})
+	if pluginError != nil {
+		t.Fatal(pluginError.Message)
+	}
+	if base, _ := result.(map[string]any)["publicUrlBase"].(string); base != "https://cdn.example.com" {
+		t.Fatalf("expected publicUrlBase in the listing result, got %#v", result.(map[string]any)["publicUrlBase"])
 	}
 }
 

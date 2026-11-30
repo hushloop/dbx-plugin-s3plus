@@ -15,26 +15,29 @@ import (
 )
 
 type s3Connection struct {
-	client   *minio.Client
-	bucket   string
-	region   string
-	endpoint string
-	basePath string
-	readOnly bool
+	client        *minio.Client
+	bucket        string
+	region        string
+	endpoint      string
+	basePath      string
+	publicURLBase string
+	bucketLookup  minio.BucketLookupType
+	readOnly      bool
 }
 
 type connectionConfig struct {
-	id           string
-	bucket       string
-	accessKey    string
-	secretKey    string
-	sessionToken string
-	endpoint     string
-	region       string
-	basePath     string
-	readOnly     bool
-	dualstack    bool
-	bucketLookup minio.BucketLookupType
+	id            string
+	bucket        string
+	accessKey     string
+	secretKey     string
+	sessionToken  string
+	endpoint      string
+	region        string
+	basePath      string
+	publicURLBase string
+	readOnly      bool
+	dualstack     bool
+	bucketLookup  minio.BucketLookupType
 }
 
 func parseConnection(values map[string]any) (connectionConfig, *dbxpluginsdk.PluginError) {
@@ -78,6 +81,16 @@ func parseConnection(values map[string]any) (connectionConfig, *dbxpluginsdk.Plu
 	result.basePath = normalizeBasePath(rawBasePath)
 	if strings.Trim(strings.TrimSpace(rawBasePath), "/") != "" && result.basePath == "" {
 		return connectionConfig{}, invalidParams("S3 base path must contain valid object path segments")
+	}
+	// 公共访问域名只决定直链的形态，能否匿名访问由桶自身策略决定；
+	// 这里只做形态校验（HTTP(S) origin，可带路径，不允许 query/fragment）。
+	result.publicURLBase = trimInvisible(stringValue(config["public_url_base"]))
+	if result.publicURLBase != "" {
+		parsedPublic, parseErr := url.Parse(result.publicURLBase)
+		if parseErr != nil || parsedPublic.Host == "" || (parsedPublic.Scheme != "http" && parsedPublic.Scheme != "https") || parsedPublic.RawQuery != "" || parsedPublic.Fragment != "" || parsedPublic.User != nil {
+			return connectionConfig{}, invalidParams(fmt.Sprintf("S3 public URL base must be an HTTP(S) URL without query or fragment, got %q", result.publicURLBase))
+		}
+		result.publicURLBase = strings.TrimRight(result.publicURLBase, "/")
 	}
 	addressingStyle := stringValue(config["addressing_style"])
 	if addressingStyle == "" || addressingStyle == "auto" {
@@ -167,7 +180,7 @@ func createConnection(config connectionConfig) (*s3Connection, *dbxpluginsdk.Plu
 		return nil, remoteError("Failed to create S3 client: " + err.Error())
 	}
 	client.SetS3EnableDualstack(config.dualstack)
-	return &s3Connection{client: client, bucket: config.bucket, region: config.region, endpoint: config.endpoint, basePath: config.basePath, readOnly: config.readOnly}, nil
+	return &s3Connection{client: client, bucket: config.bucket, region: config.region, endpoint: config.endpoint, basePath: config.basePath, publicURLBase: config.publicURLBase, bucketLookup: config.bucketLookup, readOnly: config.readOnly}, nil
 }
 
 // requireWritable rejects mutating methods on connections the user marked
@@ -178,6 +191,31 @@ func requireWritable(connection *s3Connection) *dbxpluginsdk.PluginError {
 		return remoteError("Connection is read-only: the connection is marked read-only in DBX, so uploads, deletes, renames, and folder creation are disabled")
 	}
 	return nil
+}
+
+// endpointObjectURL 按端点与寻址方式拼对象的未签名直链。remoteKey 必须已经
+// 过 base_path 映射；url.URL 的路径编码负责空格等特殊字符的转义。
+func (connection *s3Connection) endpointObjectURL(bucket string, remoteKey string) string {
+	parsedEndpoint, _ := url.Parse(connection.endpoint)
+	target := &url.URL{Scheme: parsedEndpoint.Scheme, Path: "/" + remoteKey}
+	if connection.bucketLookup == minio.BucketLookupPath || (connection.bucketLookup == minio.BucketLookupAuto && !isAWSEndpointHost(parsedEndpoint.Host)) {
+		target.Host = parsedEndpoint.Host
+		target.Path = "/" + bucket + target.Path
+	} else {
+		target.Host = bucket + "." + parsedEndpoint.Host
+	}
+	return target.String()
+}
+
+// customObjectURL 拼自定义域名直链；publicURLBase 已归一化为无尾斜杠。
+func (connection *s3Connection) customObjectURL(remoteKey string) string {
+	return connection.publicURLBase + (&url.URL{Path: "/" + remoteKey}).EscapedPath()
+}
+
+// isAWSEndpointHost 复刻 minio-go 对 auto 寻址的内部分流:AWS 域名走
+// virtual-hosted,其余端点走 path-style。
+func isAWSEndpointHost(host string) bool {
+	return strings.Contains(host, "amazonaws.com")
 }
 
 func verifyConnection(config connectionConfig) *dbxpluginsdk.PluginError {
@@ -214,7 +252,10 @@ func verifyBucket(connection *s3Connection) *dbxpluginsdk.PluginError {
 }
 
 func verifyBucketByListing(context context.Context, connection *s3Connection) error {
+	// 探测列举必须带上 base_path 前缀:目录级授权策略常把 ListBucket 限定在
+	// 某个 prefix 条件内,无前缀的整桶列举会被拒,导致合法凭据连不上。
 	objects := listObjectsCompatible(context, connection.client, connection.bucket, minio.ListObjectsOptions{
+		Prefix:    connection.remoteKey(""),
 		Recursive: false,
 		MaxKeys:   1,
 	})

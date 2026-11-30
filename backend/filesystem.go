@@ -112,7 +112,7 @@ func (plugin *plugin) listObjects(values map[string]any) (any, *dbxpluginsdk.Plu
 	for _, object := range listedObjects[:minInt(limit, len(listedObjects))] {
 		entries = append(entries, entryFromObject(object, path.bucket))
 	}
-	result := map[string]any{"entries": entries, "readOnly": connection.readOnly}
+	result := map[string]any{"entries": entries, "readOnly": connection.readOnly, "publicUrlBase": connection.publicURLBase}
 	if len(listedObjects) > limit {
 		result["nextCursor"] = encodeCursor(listedObjects[limit-1].Key)
 	} else if budgetExhausted && lastScanned != "" {
@@ -163,7 +163,7 @@ func (plugin *plugin) listBuckets(context context.Context, connection *s3Connect
 			break
 		}
 	}
-	result := map[string]any{"entries": entries, "bucketMode": true, "readOnly": connection.readOnly}
+	result := map[string]any{"entries": entries, "bucketMode": true, "readOnly": connection.readOnly, "publicUrlBase": connection.publicURLBase}
 	if len(entries) == limit {
 		for _, bucket := range buckets {
 			if bucket.Name > entries[len(entries)-1].Name {
@@ -307,20 +307,36 @@ func (plugin *plugin) presignObject(values map[string]any) (any, *dbxpluginsdk.P
 	if pluginError != nil || path.key == "" || strings.HasSuffix(path.key, "/") {
 		return nil, invalidParams("S3 share link requires a file URI")
 	}
-	expires := numberValue(values["expires"])
-	if expires <= 0 {
-		expires = defaultShareExpires
+	// 三种链接形态:签名链接带有效期(私有桶),端点/自定义域名直链不带签名
+	// (公共桶,由桶自身策略决定能否访问)。直链是纯本地拼接,不发起网络请求。
+	switch stringValue(values["style"]) {
+	case "", "presigned":
+		expires := numberValue(values["expires"])
+		if expires <= 0 {
+			expires = defaultShareExpires
+		}
+		if expires > maxShareExpires {
+			return nil, invalidParams("S3 share link cannot be valid for more than 7 days")
+		}
+		remotePath := connection.remotePath(path)
+		// Presigning is local signing only; it never reaches the network.
+		signed, err := connection.client.PresignedGetObject(context, remotePath.bucket, remotePath.key, time.Duration(expires)*time.Second, nil)
+		if err != nil {
+			return nil, remoteError("S3 share link failed: " + err.Error())
+		}
+		return map[string]any{"url": signed.String(), "expiresIn": expires}, nil
+	case "endpoint":
+		remotePath := connection.remotePath(path)
+		return map[string]any{"url": connection.endpointObjectURL(path.bucket, remotePath.key), "permanent": true}, nil
+	case "custom":
+		if connection.publicURLBase == "" {
+			return nil, invalidParams("No public URL base is configured for this connection; fill in public_url_base to generate permanent links")
+		}
+		remotePath := connection.remotePath(path)
+		return map[string]any{"url": connection.customObjectURL(remotePath.key), "permanent": true}, nil
+	default:
+		return nil, invalidParams("S3 share link style must be presigned, endpoint, or custom")
 	}
-	if expires > maxShareExpires {
-		return nil, invalidParams("S3 share link cannot be valid for more than 7 days")
-	}
-	remotePath := connection.remotePath(path)
-	// Presigning is local signing only; it never reaches the network.
-	signed, err := connection.client.PresignedGetObject(context, remotePath.bucket, remotePath.key, time.Duration(expires)*time.Second, nil)
-	if err != nil {
-		return nil, remoteError("S3 share link failed: " + err.Error())
-	}
-	return map[string]any{"url": signed.String(), "expiresIn": expires}, nil
 }
 
 func (plugin *plugin) deleteObject(values map[string]any) (any, *dbxpluginsdk.PluginError) {

@@ -30,9 +30,9 @@
       loading: "Loading objects…", preview: "Preview", noSelection: "Select an object to preview it.", binary: "This object cannot be previewed.", previewTooLarge: "This object is too large to preview here.", downloadTooLarge: "The current DBX host buffers downloads in memory, so files are capped at 256 MiB. A newer DBX host streams to disk with no size limit.", downloadTooLargeStreaming: "Streaming downloads are capped at 8 GiB per file.", downloadUnavailable: "Downloads require a newer DBX host.", uploadLargeUnavailable: "Large uploads require a newer DBX host.", archiveTooLarge: "The current DBX host buffers ZIP downloads in memory, so source data is capped at 220 MiB. A newer DBX host streams with no limit.", uploading: "Uploading", downloading: "Downloading", downloadZip: "Download as ZIP", downloadZipCount: "ZIP {count} items",
       truncated: "Preview is truncated.", error: "Error", connection: "Connection", type: "Type",
       markdown: "Markdown", word: "Word document", spreadsheet: "Spreadsheet", sheet: "Sheet", noSheets: "No worksheets found.", noConnection: "No connection", file: "File", folder: "Folder", newFolder: "New folder", upload: "Upload", download: "Download", rename: "Rename", delete: "Delete", deleteCount: "Delete {count} items", confirm: "Confirm", cancel: "Cancel", folderName: "Folder name", newName: "New name", confirmDelete: "Delete {name}?", confirmDeleteCount: "Delete {count} items? This cannot be undone.", cannotDeleteBucket: "Buckets cannot be deleted from here.", invalidName: "Enter a valid name.", uploadLimit: "Files must be 4 MiB or smaller.", operationFailed: "Operation failed",
-      share: "Share", shareExpires: "Link validity", shareExpiresHour: "1 hour", shareExpiresDay: "24 hours", shareExpiresWeek: "7 days", copy: "Copy link", copied: "Copied", copyBlocked: "Auto-copy was blocked — the link is selected, press ⌘C / Ctrl+C to copy.", shareFailed: "Could not create the share link.",
+      share: "Share", shareStyle: "Link type", shareStylePresigned: "Signed link (expires)", shareStyleEndpoint: "Direct link (endpoint)", shareStyleCustom: "Direct link (custom domain)", sharePermanentHint: "Permanent link — it only opens if the bucket or prefix allows anonymous access.", shareExpires: "Link validity", shareExpiresHour: "1 hour", shareExpiresDay: "24 hours", shareExpiresWeek: "7 days", copy: "Copy link", copied: "Copied", copyBlocked: "Auto-copy was blocked — the link is selected, press ⌘C / Ctrl+C to copy.", shareFailed: "Could not create the share link.",
       folderTree: "Folder tree", previewPane: "Preview panel", expandFolder: "Expand folder", collapseFolder: "Collapse folder", loadMore: "Load more", noFolders: "No folders.", editPath: "Edit path (or double-click the path)", rootLabel: "S3", details: "Details", close: "Close", pathNotFound: "Path not found: {uri}",
-      filter: "Search by prefix", filterHint: "Search the current folder only: match folders and files by name prefix (bucket names at the root list), e.g. docs/2024/report. Case-sensitive; navigating to another folder clears the search.", noMatch: "No files match this prefix.", clearFilter: "Clear filter", clipboardUpload: "Upload clipboard image", clipboardUnavailable: "Clipboard image upload requires a newer DBX desktop host.", clipboardEmpty: "The clipboard does not contain an image.", clipboardUploaded: "Clipboard image uploaded", clipboardMarkdown: "Markdown", clipboardLinkExpires: "The generated link is valid for 24 hours.",
+      filter: "Search by prefix", filterHint: "Search the current folder only: match folders and files by name prefix (bucket names at the root list), e.g. docs/2024/report. Case-sensitive; navigating to another folder clears the search.", noMatch: "No files match this prefix.", clearFilter: "Clear filter", clipboardUpload: "Upload clipboard image", clipboardUnavailable: "Clipboard image upload requires a newer DBX desktop host.", clipboardEmpty: "The clipboard does not contain an image.", clipboardUploaded: "Clipboard image uploaded", clipboardMarkdown: "Markdown", clipboardPermanent: "Permanent link", clipboardLinkExpires: "The generated link is valid for 24 hours.",
       copyPath: "Copy path", copyLabel: "Copy", absolutePath: "Absolute path", relativePath: "Relative path (without bucket)", overwriteTitle: "Overwrite file", confirmOverwrite: "{name} already exists. Overwrite it?", confirmOverwriteHint: "Unless the bucket has versioning enabled, the previous content is replaced and cannot be restored.", overwrite: "Overwrite",
       readOnlyMode: "Read-only", readOnlyTitle: "This connection is marked read-only in DBX; uploads, deletes, renames, and folder creation are disabled.",
       bucketInfo: "Bucket info", bucketInfoTitle: "Bucket info", bucketInfoLoading: "Loading…", bucketInfoFailed: "Failed to load bucket info",
@@ -48,9 +48,9 @@
       loading: "正在加载对象…", preview: "预览", noSelection: "选择一个对象以预览。", binary: "此对象无法预览。", previewTooLarge: "对象过大，已跳过预览。", downloadTooLarge: "当前 DBX 版本需要把下载完整读入内存，因此上限为 256 MiB；升级到更新版本的 DBX 后会自动改为流式落盘，不再有大小限制。", downloadTooLargeStreaming: "流式下载单文件上限为 8 GiB。", downloadUnavailable: "当前 DBX 宿主不支持下载。", uploadLargeUnavailable: "当前 DBX 宿主不支持大文件上传。", archiveTooLarge: "当前 DBX 版本需要把打包结果完整读入内存，因此源数据上限为 220 MiB；升级到更新版本的 DBX 后会自动解除限制。", uploading: "正在上传", downloading: "正在下载", downloadZip: "下载为 ZIP", downloadZipCount: "打包 {count} 项",
       truncated: "预览内容已截断。", error: "错误", connection: "连接", type: "类型",
       markdown: "Markdown", word: "Word 文档", spreadsheet: "电子表格", sheet: "工作表", noSheets: "未找到工作表。", noConnection: "未连接", file: "文件", folder: "文件夹", newFolder: "新建文件夹", upload: "上传", download: "下载", rename: "重命名", delete: "删除", deleteCount: "删除 {count} 项", confirm: "确定", cancel: "取消", folderName: "文件夹名称", newName: "新名称", confirmDelete: "确定删除 {name} 吗？", confirmDeleteCount: "确定删除 {count} 项吗？删除后无法恢复。", cannotDeleteBucket: "不支持在此删除存储桶。", invalidName: "请输入有效名称。", uploadLimit: "文件不能超过 4 MiB。", operationFailed: "操作失败",
-      share: "分享", shareExpires: "链接有效期", shareExpiresHour: "1 小时", shareExpiresDay: "24 小时", shareExpiresWeek: "7 天", copy: "复制链接", copied: "已复制", copyBlocked: "自动复制被拦截,已全选链接,请按 ⌘C / Ctrl+C 复制。", shareFailed: "生成分享链接失败。",
+      share: "分享", shareStyle: "链接类型", shareStylePresigned: "签名链接（带有效期）", shareStyleEndpoint: "直链（端点地址）", shareStyleCustom: "直链（自定义域名）", sharePermanentHint: "永久链接——仅当桶或前缀允许匿名访问时才能打开。", shareExpires: "链接有效期", shareExpiresHour: "1 小时", shareExpiresDay: "24 小时", shareExpiresWeek: "7 天", copy: "复制链接", copied: "已复制", copyBlocked: "自动复制被拦截,已全选链接,请按 ⌘C / Ctrl+C 复制。", shareFailed: "生成分享链接失败。",
       folderTree: "目录树", previewPane: "预览面板", expandFolder: "展开文件夹", collapseFolder: "折叠文件夹", loadMore: "加载更多", noFolders: "暂无文件夹。", editPath: "编辑路径（或双击路径栏）", rootLabel: "S3", details: "详细信息", close: "关闭", pathNotFound: "未找到路径：{uri}",
-      filter: "按前缀搜索", filterHint: "只搜索当前文件夹：按名称前缀匹配文件夹和文件（桶列表页匹配桶名），例如输入 docs/2024/report。区分大小写，切换目录时自动清除。", noMatch: "没有匹配该前缀的文件。", clearFilter: "清除筛选", clipboardUpload: "上传剪贴板图片", clipboardUnavailable: "剪贴板图片上传需要更新版本的 DBX 桌面端。", clipboardEmpty: "剪贴板中没有图片。", clipboardUploaded: "剪贴板图片已上传", clipboardMarkdown: "Markdown", clipboardLinkExpires: "生成的链接有效期为 24 小时。",
+      filter: "按前缀搜索", filterHint: "只搜索当前文件夹：按名称前缀匹配文件夹和文件（桶列表页匹配桶名），例如输入 docs/2024/report。区分大小写，切换目录时自动清除。", noMatch: "没有匹配该前缀的文件。", clearFilter: "清除筛选", clipboardUpload: "上传剪贴板图片", clipboardUnavailable: "剪贴板图片上传需要更新版本的 DBX 桌面端。", clipboardEmpty: "剪贴板中没有图片。", clipboardUploaded: "剪贴板图片已上传", clipboardMarkdown: "Markdown", clipboardPermanent: "永久链接", clipboardLinkExpires: "生成的链接有效期为 24 小时。",
       copyPath: "复制路径", copyLabel: "复制", absolutePath: "绝对路径", relativePath: "相对路径（不含桶）", overwriteTitle: "覆盖文件", confirmOverwrite: "文件「{name}」已存在，确定覆盖吗？", confirmOverwriteHint: "桶未开启版本管理时，覆盖后原内容无法恢复。", overwrite: "覆盖",
       readOnlyMode: "只读", readOnlyTitle: "此连接已在 DBX 中标记为只读，上传、删除、重命名和新建文件夹已被禁用。",
       bucketInfo: "桶信息", bucketInfoTitle: "桶信息", bucketInfoLoading: "加载中…", bucketInfoFailed: "桶信息加载失败",
@@ -147,6 +147,8 @@
   let nextCursor = $state("");
   let bucketMode = $state(false);
   let readOnly = $state(false);
+  // 连接的公共访问域名（public_url_base）；非空时分享对话框多出「自定义域名直链」。
+  let publicUrlBase = $state("");
   let selected = $state(null);
   let preview = $state({ kind: "empty", value: "", type: "", truncated: false });
   let entryMetadata = $state(null);
@@ -196,6 +198,7 @@
   let relativePathInput = $state(null);
   let clipboardUrlInput = $state(null);
   let clipboardMarkdownInput = $state(null);
+  let clipboardPermanentInput = $state(null);
   let previewRequest = 0;
   let previewReader;
   let previewMediaToken = "";
@@ -431,6 +434,7 @@
       if (!append) {
         bucketMode = !!result?.bucketMode;
         readOnly = !!result?.readOnly;
+        publicUrlBase = result?.publicUrlBase || "";
         if (uri === TREE_ROOT) {
           // The root listing reveals the connection shape: buckets mean a
           // free-roaming connection, keys mean the bucket is pinned.
@@ -861,7 +865,10 @@
       const url = shared?.url || "";
       const markdown = clipboardImageMarkdown(url);
       const copied = !!url && await copyToClipboard(markdown);
-      dialog = { kind: "clipboard-upload", entry: { name: fileName, uri: targetUri }, url, markdown, copied };
+      // 永久直链是附加品：配置了公共域名用域名，否则拼端点；取不到也不影响
+      // 签名链接这条主路径。
+      const permanent = await invoke("filesystem/presign", { uri: targetUri, style: publicUrlBase ? "custom" : "endpoint" }).catch(() => null);
+      dialog = { kind: "clipboard-upload", entry: { name: fileName, uri: targetUri }, url, markdown, permanent: permanent?.url || "", copied };
       dialogOpen = true;
     } catch (cause) {
       error = cause?.message || text.clipboardEmpty;
@@ -955,19 +962,29 @@
     if (entry.kind === "directory" || entry.kind === "bucket") return;
     shareCopied = false;
     shareCopyBlocked = false;
-    dialog = { kind: "share", entry, expires: 86400, url: "", loading: true, shareError: "" };
+    dialog = { kind: "share", entry, style: "presigned", expires: 86400, url: "", loading: true, shareError: "" };
     dialogOpen = true;
     void fetchShareUrl(entry, 86400);
   }
 
-  async function fetchShareUrl(entry, expires) {
+  // 切换链接形态：签名链接带有效期，直链永久无签名（后端纯本地拼接）。
+  function changeShareStyle(entry, style) {
+    if (!dialog || dialog.kind !== "share") return;
+    dialog.style = style;
+    void fetchShareUrl(entry, dialog.expires, style);
+  }
+
+  async function fetchShareUrl(entry, expires, style = "presigned") {
     const requestId = ++shareRequest;
     dialog.loading = true;
     dialog.url = "";
     dialog.shareError = "";
     shareCopyBlocked = false;
     try {
-      const result = await invoke("filesystem/presign", { uri: entry.uri, expires });
+      const params = { uri: entry.uri };
+      if (style === "presigned") params.expires = expires;
+      else params.style = style;
+      const result = await invoke("filesystem/presign", params);
       if (requestId !== shareRequest || dialog?.kind !== "share") return;
       dialog.loading = false;
       dialog.url = result?.url || "";
@@ -1034,7 +1051,7 @@
 
   async function copyClipboardUpload(which) {
     if (dialog?.kind !== "clipboard-upload") return;
-    const inputElement = which === "url" ? clipboardUrlInput : clipboardMarkdownInput;
+    const inputElement = which === "url" ? clipboardUrlInput : which === "markdown" ? clipboardMarkdownInput : clipboardPermanentInput;
     const ok = await copyToClipboard(dialog[which], inputElement);
     dialog.copied = ok ? which : "";
     dialog.copyBlocked = !ok;
@@ -1423,14 +1440,24 @@
           {:else if dialog.kind === "share" || dialog.kind === "versions" || dialog.kind === "details" || dialog.kind === "copy-path" || dialog.kind === "clipboard-upload"}<Dialog.Description>{dialog.entry.name}</Dialog.Description>{/if}
         </Dialog.Header>
         {#if dialog.kind === "share"}
-          <label class="dialog-field">{text.shareExpires}
-            <select value={dialog.expires} onchange={(event) => fetchShareUrl(dialog.entry, Number(event.currentTarget.value))}>
-              {#each shareExpiryOptions as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
+          <label class="dialog-field">{text.shareStyle}
+            <select value={dialog.style} onchange={(event) => changeShareStyle(dialog.entry, event.currentTarget.value)}>
+              <option value="presigned">{text.shareStylePresigned}</option>
+              <option value="endpoint">{text.shareStyleEndpoint}</option>
+              {#if publicUrlBase}<option value="custom">{text.shareStyleCustom}</option>{/if}
             </select>
           </label>
+          {#if dialog.style === "presigned"}
+            <label class="dialog-field">{text.shareExpires}
+              <select value={dialog.expires} onchange={(event) => fetchShareUrl(dialog.entry, Number(event.currentTarget.value))}>
+                {#each shareExpiryOptions as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
+              </select>
+            </label>
+          {/if}
           <div class="share-url">
             <input bind:this={shareUrlInput} readonly spellcheck="false" aria-label={text.share} value={dialog.loading ? text.loading : dialog.url} onclick={(event) => event.currentTarget.select()} onkeydown={(event) => event.key === "Enter" && copyShareUrl()} />
             {#if dialog.shareError}<div class="share-error">{dialog.shareError}</div>{/if}
+            {#if dialog.style !== "presigned" && dialog.url}<div class="share-hint">{text.sharePermanentHint}</div>{/if}
             {#if shareCopyBlocked && dialog.url}<div class="share-hint">{text.copyBlocked}</div>{/if}
           </div>
         {:else if dialog.kind === "versions"}
@@ -1480,6 +1507,13 @@
               <input bind:this={clipboardMarkdownInput} readonly spellcheck="false" aria-label={text.clipboardMarkdown} value={dialog.markdown} onclick={(event) => event.currentTarget.select()} onkeydown={(event) => event.key === "Enter" && copyClipboardUpload("markdown")} />
               <Button variant="outline" size="sm" onclick={() => copyClipboardUpload("markdown")}>{dialog.copied === "markdown" ? text.copied : text.copyLabel}</Button>
             </div>
+            {#if dialog.permanent}
+              <div class="copy-path-row">
+                <span class="copy-path-label">{text.clipboardPermanent}</span>
+                <input bind:this={clipboardPermanentInput} readonly spellcheck="false" aria-label={text.clipboardPermanent} value={dialog.permanent} onclick={(event) => event.currentTarget.select()} onkeydown={(event) => event.key === "Enter" && copyClipboardUpload("permanent")} />
+                <Button variant="outline" size="sm" onclick={() => copyClipboardUpload("permanent")}>{dialog.copied === "permanent" ? text.copied : text.copyLabel}</Button>
+              </div>
+            {/if}
             <div class="share-hint">{text.clipboardLinkExpires}</div>
             {#if dialog.copyBlocked}<div class="share-hint">{text.copyBlocked}</div>{/if}
           </div>

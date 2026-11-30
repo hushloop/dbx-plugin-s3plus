@@ -83,6 +83,15 @@
           "description": "Object prefix mapped to the DBX filesystem root; / uses the whole bucket, for example /project/assets."
         },
         {
+          "key": "public_url_base",
+          "label": "Public URL base",
+          "type": "text",
+          "default": "",
+          "binding": "config",
+          "required": false,
+          "description": "Custom domain or CDN base that serves this bucket publicly, e.g. https://cdn.example.com/assets. When set, Share and clipboard upload can also produce unsigned permanent links; whether a link opens is decided by the bucket's own access policy. Leave empty for signed links only."
+        },
+        {
           "key": "addressing_style",
           "label": "Addressing style",
           "type": "select",
@@ -112,7 +121,7 @@
           "binding": "database",
           "default": "",
           "required": false,
-          "description": "Optional. Set a bucket name to scope this connection to that single bucket; leave empty to browse every bucket the credentials can access after connecting."
+          "description": "Optional. Set a bucket name to scope this connection to that single bucket; leave empty to browse every bucket the credentials can access after connecting. Credentials with only directory-level permissions inside a bucket must set the bucket name (and usually a base path too)."
         },
         {
           "key": "access_key",
@@ -163,9 +172,10 @@
             "endpoint": { "label": "端点主机", "placeholder": "oss-cn-hangzhou.aliyuncs.com", "description": "只填主机名（Endpoint），不带 https://、不带路径。示例：阿里云 OSS 填 oss-cn-hangzhou.aliyuncs.com；腾讯云 COS 填 cos.ap-guangzhou.myqcloud.com；AWS 填 s3.us-east-1.amazonaws.com；MinIO/自建填 192.168.1.10:9000。" },
             "region": { "label": "区域", "description": "AWS 需填写 Region，如 us-east-1；阿里云 OSS、腾讯云 COS、MinIO 可留空（区域已包含在端点中），留空时默认 us-east-1。" },
             "base_path": { "label": "基础路径", "description": "映射为文件系统根的对象前缀；/ 表示整个存储桶，例如 /project/assets。" },
+            "public_url_base": { "label": "公共访问域名", "description": "为本桶提供公开访问的自定义域名或 CDN 前缀，例如 https://cdn.example.com/assets。填写后分享与剪贴板上传可额外生成不带签名的永久直链；链接能否访问由桶自身的公开策略决定。留空则仅提供签名链接。" },
             "addressing_style": { "label": "寻址方式", "description": "MinIO 等自建服务建议选择 Path-style；阿里云 OSS、腾讯云 COS 建议选择 Virtual-hosted；不确定就保持自动。", "options": { "auto": "自动（推荐）", "path": "Path-style（路径式）", "virtual": "Virtual-hosted（虚拟主机式）" } },
             "aws_dualstack": { "label": "AWS 双栈端点", "description": "启用 AWS IPv4/IPv6 双栈端点。默认关闭，避免将标准 AWS 端点改写为 dualstack；不影响其他 S3 兼容服务。" },
-            "bucket": { "label": "存储桶", "description": "可选。填写桶名则本连接只管理该桶；留空则连接后列出凭据可见的所有桶，再进入具体桶浏览。" },
+            "bucket": { "label": "存储桶", "description": "可选。填写桶名则本连接只管理该桶；留空则连接后列出凭据可见的所有桶，再进入具体桶浏览。仅有桶内目录级权限的凭据必须填写桶名（并通常需要同时填写基础路径）。" },
             "access_key": { "label": "访问密钥 ID" },
             "secret_key": { "label": "访问密钥 Secret" },
             "session_token": { "label": "会话令牌", "description": "STS 或临时 IAM 凭据的可选令牌（Session Token）。" }
