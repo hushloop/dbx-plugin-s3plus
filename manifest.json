@@ -3,9 +3,9 @@
   "manifest_version": 1,
   "id": "io.github.xinmengzou.s3plus",
   "name": "S3 Browser Plus",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "publisher": "xinmengzou",
-  "description": "S3-compatible object storage plugin for DBX.",
+  "description": "S3-compatible object storage plugin for DBX, a community fork of S3 Browser: share links as signed or permanent direct URLs, plus upload, preview, and connection enhancements.",
   "source": "https://github.com/xinmengzou/dbx-plugin-s3plus",
   "homepage": "https://github.com/xinmengzou/dbx-plugin-s3plus",
   "icon": "assets/plugin.svg",
@@ -161,7 +161,7 @@
   "localizations": {
     "zh-CN": {
       "name": "S3 Browser Plus",
-      "description": "S3 兼容对象存储插件。",
+      "description": "S3 兼容对象存储插件，S3 Browser 社区增强版：分享支持签名链接与永久直链，上传、预览与连接表单持续增强。",
       "contributions": {
         "io.github.xinmengzou.s3plus.connection": {
           "label": "S3 连接",

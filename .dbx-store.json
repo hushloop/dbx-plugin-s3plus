@@ -1,6 +1,6 @@
 {
   "name": "S3 Browser Plus",
-  "description": "S3-compatible object storage plugin for DBX, a community fork of S3 Browser with upload, preview, and connection-form enhancements.",
+  "description": "S3-compatible object storage plugin for DBX, a community fork of S3 Browser: share links as signed or permanent direct URLs, plus upload, preview, and connection enhancements.",
   "icon": "assets/plugin.svg",
   "tags": [
     "s3",
@@ -17,11 +17,11 @@
   "source": "https://github.com/xinmengzou/dbx-plugin-s3plus",
   "homepage": "https://github.com/xinmengzou/dbx-plugin-s3plus",
   "license": "Apache-2.0",
-  "releaseNotes": "Initial release of S3 Browser Plus, a fork of S3 Browser (io.github.t8y2.s3, Apache-2.0): drag-and-drop uploads with target-directory picker, batch conflict strategies, 3-way concurrent upload queue panel, collapsible preview pane with persisted layout, server-side prefix search, and provider endpoint examples in the connection form. This release also bundles LICENSE and NOTICE files inside the package for Apache-2.0 attribution and distribution compliance.",
+  "releaseNotes": "Share links now offer three types: signed URLs (unchanged default, 1h/24h/7d), unsigned endpoint direct links, and permanent custom-domain direct links — the plugin never changes bucket ACLs, so whether a direct link opens is decided by the bucket's own access policy. Set the new optional Public URL base connection field for buckets served by a custom domain or CDN. Clipboard image uploads keep the 24-hour signed Markdown as default and add a copyable permanent-link row. Credentials scoped to a single directory inside a bucket now pass connection verification: the probe listing carries the base path prefix, and the bucket field explains directory-level permissions. This release also ships host-aware download limits (8 GiB streaming on newer DBX hosts, 256 MiB otherwise) and a refreshed plugin icon and description.",
   "localizations": {
     "zh-CN": {
       "name": "S3 Browser Plus",
-      "description": "S3 兼容对象存储插件，S3 Browser 社区增强版：上传体验、预览面板与连接表单增强。"
+      "description": "S3 兼容对象存储插件，S3 Browser 社区增强版：分享支持签名链接与永久直链，上传、预览与连接表单持续增强。"
     }
   }
 }
