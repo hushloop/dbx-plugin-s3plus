@@ -1,4 +1,4 @@
-module github.com/t8y2/dbx-plugin-s3
+module github.com/xinmengzou/dbx-plugin-s3plus
 
 go 1.22
 

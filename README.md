@@ -140,7 +140,7 @@ dbx-plugin package .
 
 ## 发布（维护者）
 
-1. 更新插件版本（`manifest.json` 与 `backend/main.go` 保持同步，CI 会拒绝不一致），提交后以新的不可变标签发布 GitHub Release。
+1. 更新 `manifest.json` 的 `version`，然后运行 `node scripts/sync-version.mjs` 同步到 `backend/main.go`（发布工作流打包前也会自动同步；CI 用 `--check` 拒绝不一致），提交后以新的不可变标签发布 GitHub Release。
 2. 发布流程构建全部六个平台目标并附上产物。
 3. `dbx-store` 目录自动化会发现该 Release 并创建或更新目录 PR。
 4. 审核通过后，由 DBX Store 维护者运行受保护的签名流程并合并 PR。
