@@ -5,7 +5,7 @@
   "name": "S3 Browser Plus",
   "version": "0.4.0",
   "publisher": "xinmengzou",
-  "description": "S3-compatible object storage plugin for DBX, a community fork of S3 Browser: share links as signed or permanent direct URLs, plus upload, preview, and connection enhancements.",
+  "description": "S3-compatible object storage browser for DBX, a community fork of S3 Browser: browse buckets and objects with folder trees and prefix search, upload files, folders, and clipboard images, download singly or as ZIP, preview text, media, and archives, manage rename, delete, and version history, inspect bucket info, and share links as signed or permanent direct URLs. Works with AWS S3, Aliyun OSS, Tencent COS, Cloudflare R2, MinIO, and other S3-compatible services.",
   "source": "https://github.com/xinmengzou/dbx-plugin-s3plus",
   "homepage": "https://github.com/xinmengzou/dbx-plugin-s3plus",
   "icon": "assets/plugin.svg",
@@ -161,7 +161,7 @@
   "localizations": {
     "zh-CN": {
       "name": "S3 Browser Plus",
-      "description": "S3 兼容对象存储插件，S3 Browser 社区增强版：分享支持签名链接与永久直链，上传、预览与连接表单持续增强。",
+      "description": "S3 兼容对象存储浏览器，S3 Browser 社区增强版：目录树与前缀搜索浏览桶和对象，上传文件、文件夹与剪贴板图片，单文件或 ZIP 打包下载，预览文本、媒体与归档，重命名、删除与版本历史管理，只读桶信息，分享支持签名链接与永久直链。兼容 AWS S3、阿里云 OSS、腾讯云 COS、Cloudflare R2、MinIO 等 S3 兼容服务。",
       "contributions": {
         "io.github.xinmengzou.s3plus.connection": {
           "label": "S3 连接",
