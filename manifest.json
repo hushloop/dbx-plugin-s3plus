@@ -3,7 +3,7 @@
   "manifest_version": 1,
   "id": "io.github.xinmengzou.s3plus",
   "name": "S3 Browser Plus",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "xinmengzou",
   "description": "S3-compatible object storage browser for DBX, a community fork of S3 Browser: browse buckets and objects with folder trees and prefix search, upload files, folders, and clipboard images, download singly or as ZIP, preview text, media, and archives, manage rename, delete, and version history, inspect bucket info, and share links as signed or permanent direct URLs. Works with AWS S3, Aliyun OSS, Tencent COS, Cloudflare R2, MinIO, and other S3-compatible services.",
   "source": "https://github.com/xinmengzou/dbx-plugin-s3plus",
