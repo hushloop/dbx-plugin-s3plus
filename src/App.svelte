@@ -1,7 +1,7 @@
 <script>
   import { onDestroy, onMount, tick } from "svelte";
   import ObjectList from "./components/ObjectList.svelte";
-  import PreviewPane from "./components/PreviewPane.svelte";
+  import PreviewDrawer from "./components/PreviewDrawer.svelte";
   import FolderTree from "./components/FolderTree.svelte";
   import { Button } from "./lib/components/ui/button/index.js";
   import * as Dialog from "./lib/components/ui/dialog/index.js";
@@ -31,7 +31,7 @@
       truncated: "Preview is truncated.", error: "Error", connection: "Connection", type: "Type",
       markdown: "Markdown", word: "Word document", spreadsheet: "Spreadsheet", sheet: "Sheet", noSheets: "No worksheets found.", noConnection: "No connection", file: "File", folder: "Folder", newFolder: "New folder", upload: "Upload", download: "Download", rename: "Rename", delete: "Delete", deleteCount: "Delete {count} items", confirm: "Confirm", cancel: "Cancel", folderName: "Folder name", newName: "New name", confirmDelete: "Delete {name}?", confirmDeleteCount: "Delete {count} items? This cannot be undone.", cannotDeleteBucket: "Buckets cannot be deleted from here.", invalidName: "Enter a valid name.", uploadLimit: "Files must be 4 MiB or smaller.", operationFailed: "Operation failed",
       share: "Share", shareExpires: "Link validity", shareExpiresHour: "1 hour", shareExpiresDay: "24 hours", shareExpiresWeek: "7 days", copy: "Copy link", copied: "Copied", copyBlocked: "Auto-copy was blocked — the link is selected, press ⌘C / Ctrl+C to copy.", shareFailed: "Could not create the share link.",
-      folderTree: "Folder tree", previewPane: "Preview panel", expandFolder: "Expand folder", collapseFolder: "Collapse folder", loadMore: "Load more", noFolders: "No folders.", editPath: "Edit path (or double-click the path)", rootLabel: "S3", details: "Details", close: "Close", pathNotFound: "Path not found: {uri}",
+      folderTree: "Folder tree", previewPane: "Details panel", expandFolder: "Expand folder", collapseFolder: "Collapse folder", loadMore: "Load more", noFolders: "No folders.", editPath: "Edit path (or double-click the path)", rootLabel: "S3", details: "Details", close: "Close", pathNotFound: "Path not found: {uri}", fileName: "Name", prevObject: "Previous item", nextObject: "Next item", copyName: "Copy name", copyEtag: "Copy ETag", copiedName: "Copied name", copiedPath: "Copied path", copiedEtag: "Copied ETag",
       filter: "Search by prefix", filterHint: "Search the current folder only: match folders and files by name prefix (bucket names at the root list), e.g. docs/2024/report. Case-sensitive; navigating to another folder clears the search.", noMatch: "No files match this prefix.", clearFilter: "Clear filter", clipboardUpload: "Upload clipboard image", clipboardUnavailable: "Clipboard image upload requires a newer DBX desktop host.", clipboardEmpty: "The clipboard does not contain an image.", clipboardUploaded: "Clipboard image uploaded", clipboardMarkdown: "Markdown", clipboardLinkExpires: "The generated link is valid for 24 hours.",
       copyPath: "Copy path", copyLabel: "Copy", absolutePath: "Absolute path", relativePath: "Relative path (without bucket)", overwriteTitle: "Overwrite file", confirmOverwrite: "{name} already exists. Overwrite it?", confirmOverwriteHint: "Unless the bucket has versioning enabled, the previous content is replaced and cannot be restored.", overwrite: "Overwrite",
       readOnlyMode: "Read-only", readOnlyTitle: "This connection is marked read-only in DBX; uploads, deletes, renames, and folder creation are disabled.",
@@ -49,7 +49,7 @@
       truncated: "预览内容已截断。", error: "错误", connection: "连接", type: "类型",
       markdown: "Markdown", word: "Word 文档", spreadsheet: "电子表格", sheet: "工作表", noSheets: "未找到工作表。", noConnection: "未连接", file: "文件", folder: "文件夹", newFolder: "新建文件夹", upload: "上传", download: "下载", rename: "重命名", delete: "删除", deleteCount: "删除 {count} 项", confirm: "确定", cancel: "取消", folderName: "文件夹名称", newName: "新名称", confirmDelete: "确定删除 {name} 吗？", confirmDeleteCount: "确定删除 {count} 项吗？删除后无法恢复。", cannotDeleteBucket: "不支持在此删除存储桶。", invalidName: "请输入有效名称。", uploadLimit: "文件不能超过 4 MiB。", operationFailed: "操作失败",
       share: "分享", shareExpires: "链接有效期", shareExpiresHour: "1 小时", shareExpiresDay: "24 小时", shareExpiresWeek: "7 天", copy: "复制链接", copied: "已复制", copyBlocked: "自动复制被拦截,已全选链接,请按 ⌘C / Ctrl+C 复制。", shareFailed: "生成分享链接失败。",
-      folderTree: "目录树", previewPane: "预览面板", expandFolder: "展开文件夹", collapseFolder: "折叠文件夹", loadMore: "加载更多", noFolders: "暂无文件夹。", editPath: "编辑路径（或双击路径栏）", rootLabel: "S3", details: "详细信息", close: "关闭", pathNotFound: "未找到路径：{uri}",
+      folderTree: "目录树", previewPane: "详情面板", expandFolder: "展开文件夹", collapseFolder: "折叠文件夹", loadMore: "加载更多", noFolders: "暂无文件夹。", editPath: "编辑路径（或双击路径栏）", rootLabel: "S3", details: "详细信息", close: "关闭", pathNotFound: "未找到路径：{uri}", fileName: "文件名", prevObject: "上一项", nextObject: "下一项", copyName: "复制文件名", copyEtag: "复制 ETag", copiedName: "已复制文件名", copiedPath: "已复制路径", copiedEtag: "已复制 ETag",
       filter: "按前缀搜索", filterHint: "只搜索当前文件夹：按名称前缀匹配文件夹和文件（桶列表页匹配桶名），例如输入 docs/2024/report。区分大小写，切换目录时自动清除。", noMatch: "没有匹配该前缀的文件。", clearFilter: "清除筛选", clipboardUpload: "上传剪贴板图片", clipboardUnavailable: "剪贴板图片上传需要更新版本的 DBX 桌面端。", clipboardEmpty: "剪贴板中没有图片。", clipboardUploaded: "剪贴板图片已上传", clipboardMarkdown: "Markdown", clipboardLinkExpires: "生成的链接有效期为 24 小时。",
       copyPath: "复制路径", copyLabel: "复制", absolutePath: "绝对路径", relativePath: "相对路径（不含桶）", overwriteTitle: "覆盖文件", confirmOverwrite: "文件「{name}」已存在，确定覆盖吗？", confirmOverwriteHint: "桶未开启版本管理时，覆盖后原内容无法恢复。", overwrite: "覆盖",
       readOnlyMode: "只读", readOnlyTitle: "此连接已在 DBX 中标记为只读，上传、删除、重命名和新建文件夹已被禁用。",
@@ -101,11 +101,12 @@
   let uploadSeq = 0;
   let checkedUris = $state([]);
   let transfer = $state(null);
-  let leftWidth = $state(42);
   let treeNodes = $state({});
   let treeVisible = $state(false);
   let treeWidth = $state(192);
-  let previewCollapsed = $state(false);
+  let previewOpen = $state(false);
+  let drawerCopyState = $state({ key: "", blocked: false });
+  let drawerQuick = $state({ loading: false, copied: false, error: "" });
   let filterQuery = $state("");
   let filterTimer;
   let pendingLoadUri = "";
@@ -147,6 +148,9 @@
     { value: 86400, label: text.shareExpiresDay },
     { value: 604800, label: text.shareExpiresWeek },
   ]);
+  // Files of the current listing in display order, for the drawer prev/next.
+  const previewFiles = $derived(selected ? entries.filter((entry) => entry.kind === "file") : []);
+  const previewIndex = $derived(selected ? previewFiles.findIndex((entry) => sameEntryUri(entry.uri, selected.uri)) : -1);
 
   const connectionId = () => context?.connectionId || "";
   const isZh = () => (window.dbxPlugin?.locale || "en").toLowerCase().startsWith("zh");
@@ -161,16 +165,14 @@
       const raw = await window.dbxPlugin.storage.get("ui.layout");
       const prefs = typeof raw === "string" ? JSON.parse(raw) : raw;
       if (!prefs || typeof prefs !== "object") return;
-      if (Number.isFinite(prefs.leftWidth)) leftWidth = Math.min(70, Math.max(24, prefs.leftWidth));
       if (Number.isFinite(prefs.treeWidth)) treeWidth = Math.min(420, Math.max(140, prefs.treeWidth));
       if (typeof prefs.treeVisible === "boolean") treeVisible = prefs.treeVisible;
-      if (typeof prefs.previewCollapsed === "boolean") previewCollapsed = prefs.previewCollapsed;
     } catch { /* unreadable prefs: keep defaults */ }
   }
   function saveUiPrefs() {
     if (!canPersistUi()) return;
     try {
-      const result = window.dbxPlugin.storage.set("ui.layout", JSON.stringify({ leftWidth, previewCollapsed, treeVisible, treeWidth }));
+      const result = window.dbxPlugin.storage.set("ui.layout", JSON.stringify({ treeVisible, treeWidth }));
       if (result?.catch) result.catch(() => undefined);
     } catch { /* storage unavailable */ }
   }
@@ -256,9 +258,13 @@
 
   const breadcrumbs = $derived.by(() => {
     const parts = currentUri.replace(/^s3:\/*/, "").split("/").filter(Boolean);
-    const crumbs = [{ uri: TREE_ROOT, name: text.rootLabel }];
-    let accumulated = "s3://";
-    for (const part of parts) {
+    // OSS-console style: the first crumb is the bucket itself (s3://bucket).
+    // A free-roaming root has no bucket, so the bare scheme marks the
+    // bucket-list layer; a pinned connection never shows "S3" at all.
+    const bucket = bucketScoped ? scopedBucket : parts[0] || "";
+    const crumbs = [{ uri: bucket ? `s3://${bucket}/` : TREE_ROOT, scheme: "s3://", name: bucket }];
+    let accumulated = bucket ? `s3://${bucket}/` : "s3://";
+    for (const part of parts.slice(bucket ? 1 : 0)) {
       accumulated += `${part}/`;
       crumbs.push({ uri: accumulated, name: decodeURIComponent(part) });
     }
@@ -288,8 +294,9 @@
     if (type.startsWith("text/") || ["application/json", "application/javascript", "application/xml"].includes(type) || textExtensions.has(ext)) return "text";
     return "binary";
   };
-  // One HEAD per selection powers the details card, including for objects
-  // that cannot be previewed; failures leave the card with listing data only.
+  // One HEAD per selection powers the drawer metadata rows, including for
+  // objects that cannot be previewed; failures leave the drawer with listing
+  // data only.
   async function loadEntryMetadata(uri, requestId) {
     try {
       const metadata = await invoke("filesystem/stat", { uri });
@@ -404,9 +411,9 @@
     previewReader = undefined;
     selected = entry;
     entryMetadata = null;
-    // A collapsed pane shows nothing, so skip the preview work entirely;
-    // expanding re-selects the current row to load it.
-    if (previewCollapsed) return;
+    // A closed drawer shows nothing, so skip the preview work entirely;
+    // plain selection keeps the list full-width and loads nothing.
+    if (!previewOpen) return;
     if (entry.kind === "directory" || entry.kind === "bucket") {
       preview = { kind: "empty", value: "", type: text.folder, truncated: false };
       return;
@@ -480,7 +487,7 @@
   function openEntry(entry) {
     contextMenu = null;
     if (entry.kind === "directory" || entry.kind === "bucket") void load(entry.uri);
-    else if (previewCollapsed) { previewCollapsed = false; saveUiPrefs(); void selectEntry(entry); }
+    else openPreview(entry);
   }
 
   function openContextMenu(event, entry) {
@@ -826,25 +833,6 @@
     }
   }
 
-  // The details dialog is the second layer for technical metadata (ETag);
-  // selection already fetched it, so the cached copy opens instantly.
-  async function showDetails(entry) {
-    contextMenu = null;
-    const cached = selected?.uri === entry.uri ? entryMetadata : null;
-    dialog = { kind: "details", entry, metadata: cached, loading: !cached };
-    dialogOpen = true;
-    if (cached) return;
-    const currentDialog = dialog;
-    try {
-      const metadata = await invoke("filesystem/stat", { uri: entry.uri });
-      if (dialog === currentDialog) dialog.metadata = metadata;
-    } catch {
-      // The dialog falls back to the listing data below.
-    } finally {
-      if (dialog === currentDialog) dialog.loading = false;
-    }
-  }
-
   function toggleCheck(entry) {
     checkedUris = checkedUris.includes(entry.uri) ? checkedUris.filter((uri) => uri !== entry.uri) : [...checkedUris, entry.uri];
   }
@@ -1011,7 +999,7 @@
 
   async function confirmDialog() {
     const active = dialog;
-    if (!active || active.kind === "share" || active.kind === "versions" || active.kind === "details" || active.kind === "copy-path" || active.kind === "clipboard-upload" || active.kind === "upload") return;
+    if (!active || active.kind === "share" || active.kind === "versions" || active.kind === "copy-path" || active.kind === "clipboard-upload" || active.kind === "upload") return;
     if (active.kind === "overwrite") {
       active.resolve?.(true);
       dialogOpen = false;
@@ -1060,6 +1048,7 @@
   }
 
   function clearPreview() {
+    previewOpen = false;
     previewRequest += 1;
     releasePreviewUrl();
     void previewReader?.cancel();
@@ -1067,6 +1056,58 @@
     selected = null;
     entryMetadata = null;
     preview = { kind: "empty", value: "", type: "", truncated: false };
+    drawerQuick = { loading: false, copied: false, error: "" };
+    drawerCopyState = { key: "", blocked: false };
+  }
+
+  // Closing the drawer keeps the row highlighted; only a full reset
+  // (navigation, delete) clears the selection itself.
+  function closePreview() {
+    if (!previewOpen) return;
+    previewOpen = false;
+    previewRequest += 1;
+    releasePreviewUrl();
+    void previewReader?.cancel();
+    previewReader = undefined;
+    drawerQuick = { loading: false, copied: false, error: "" };
+    drawerCopyState = { key: "", blocked: false };
+  }
+
+  // The drawer opens only through explicit entry points (row button, double
+  // click, context menu, toolbar); plain selection never loads a preview.
+  function openPreview(entry) {
+    previewOpen = true;
+    drawerQuick = { loading: false, copied: false, error: "" };
+    drawerCopyState = { key: "", blocked: false };
+    void selectEntry(entry);
+  }
+
+  function navigatePreview(delta) {
+    if (previewIndex < 0) return;
+    const next = previewFiles[previewIndex + delta];
+    if (next) openPreview(next);
+  }
+
+  // One-click 24h presigned link copy, without opening the share dialog.
+  async function quickCopyShareLink() {
+    if (!selected || selected.kind !== "file") return;
+    drawerQuick = { loading: true, copied: false, error: "" };
+    try {
+      const shared = await invoke("filesystem/presign", { uri: selected.uri, expires: 86400 });
+      const url = shared?.url || "";
+      if (!url) throw new Error(text.shareFailed);
+      const ok = await copyToClipboard(url);
+      drawerQuick = { loading: false, copied: ok, error: ok ? "" : text.copyBlocked };
+      if (ok) setTimeout(() => { drawerQuick = { ...drawerQuick, copied: false }; }, 2000);
+    } catch (cause) {
+      drawerQuick = { loading: false, copied: false, error: cause?.message || text.shareFailed };
+    }
+  }
+
+  async function copyDrawerValue(key, value) {
+    const ok = await copyToClipboard(value);
+    drawerCopyState = { key: ok ? key : "", blocked: !ok };
+    if (ok) setTimeout(() => { drawerCopyState = { ...drawerCopyState, key: "" }; }, 2000);
   }
 
   function releasePreviewUrl() {
@@ -1180,29 +1221,6 @@
     window.addEventListener("pointerup", stop, { once: true });
   }
 
-  function startResize(event) {
-    event.preventDefault();
-    // The list column shares only the space the tree has not claimed, so the
-    // drag delta must map onto that remainder — anchoring to the body width
-    // makes the splitter teleport when the tree panel is visible.
-    const startX = event.clientX;
-    const startPercent = leftWidth;
-    const update = (move) => {
-      const free = Math.max(1, (document.body.clientWidth || 1) - (treeVisible ? treeWidth + 6 : 0) - 6);
-      leftWidth = Math.min(70, Math.max(24, startPercent + ((move.clientX - startX) / free) * 100));
-    };
-    const stop = () => {
-      window.removeEventListener("pointermove", update);
-      window.removeEventListener("pointerup", stop);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    };
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
-    window.addEventListener("pointermove", update);
-    window.addEventListener("pointerup", stop, { once: true });
-  }
-
   onMount(() => {
     const unsubscribe = window.dbxPlugin.onContext((value) => { context = value || {}; load("s3:/"); });
     window.dbxPlugin.ready.then((value) => {
@@ -1225,7 +1243,7 @@
   onDestroy(() => { clearTimeout(filterTimer); uploadController?.abort(); downloadController?.abort(); releasePreviewUrl(); });
 </script>
 
-<svelte:window onclick={closeContextMenu} oncontextmenu={(event) => event.preventDefault()} onkeydown={(event) => { if (event.key !== "Escape") return; if (contextMenu) { closeContextMenu(); return; } if (!dialogOpen && selected) clearPreview(); }} />
+<svelte:window onclick={closeContextMenu} oncontextmenu={(event) => event.preventDefault()} onkeydown={(event) => { if (event.key !== "Escape") return; if (contextMenu) { closeContextMenu(); return; } if (!dialogOpen && (previewOpen || selected)) clearPreview(); }} />
 
 <svelte:head><title>S3</title></svelte:head>
 
@@ -1233,7 +1251,7 @@
   <div class="toolbar">
     <div class="path-group">
       <Button variant="outline" size="icon-sm" aria-pressed={treeVisible} aria-label={text.folderTree} title={text.folderTree} onclick={() => { treeVisible = !treeVisible; saveUiPrefs(); }}><ListTree size={14} /></Button>
-      <Button variant="outline" size="icon-sm" aria-pressed={!previewCollapsed} aria-label={text.previewPane} title={text.previewPane} onclick={() => { previewCollapsed = !previewCollapsed; if (previewCollapsed) releasePreviewUrl(); else if (selected) void selectEntry(selected); saveUiPrefs(); }}><PanelRight size={14} /></Button>
+      <Button variant="outline" size="icon-sm" aria-pressed={previewOpen} aria-label={text.previewPane} title={text.previewPane} disabled={!selected} onclick={() => { if (previewOpen) closePreview(); else openPreview(selected); }}><PanelRight size={14} /></Button>
       <Button variant="outline" size="icon-sm" aria-label={text.up} title={text.up} disabled={!parentUri() || loading} onclick={() => load(parentUri())}><ArrowUp size={14} /></Button>
       {#if pathEditing}
         <input aria-label={text.path} bind:value={pathDraft} bind:this={pathInput} onkeydown={(event) => {
@@ -1244,7 +1262,7 @@
         <nav class="breadcrumbs" aria-label={text.path} title={text.editPath} ondblclick={(event) => beginPathEdit(event.target.closest(".crumb")?.dataset.uri || currentUri)}>
           {#each breadcrumbs as crumb, index (crumb.uri)}
             {#if index > 0}<span class="crumb-sep" aria-hidden="true"><ChevronRight size={12} /></span>{/if}
-            <button type="button" class="crumb" data-uri={crumb.uri} class:current={index === breadcrumbs.length - 1} onclick={() => { pathEditing = false; load(crumb.uri); }}>{crumb.name}</button>
+            <button type="button" class="crumb" data-uri={crumb.uri} class:current={index === breadcrumbs.length - 1} onclick={() => { pathEditing = false; load(crumb.uri); }}>{#if crumb.scheme}<span class="crumb-scheme">{crumb.scheme}</span>{/if}{crumb.name}</button>
           {/each}
         </nav>
       {/if}
@@ -1268,15 +1286,18 @@
   {#if transfer}<div class="transfer" role="status" aria-live="polite"><span class="transfer-label">{(transfer.saving ? text.saving : transfer.confirming ? text.confirmingUpload : transfer.kind === "upload" ? text.uploading : text.downloading) + " " + transfer.name}{transfer.fileCount > 1 ? ` (${transfer.fileIndex}/${transfer.fileCount})` : ""}</span><div class="transfer-bar"><div class="transfer-fill" style={`width: ${transferPercent()}%`}></div></div><span class="transfer-percent">{transferPercent()}%</span><Button variant="ghost" size="sm" disabled={transfer.saving} onclick={() => (transfer.kind === "upload" ? uploadController : downloadController)?.abort()}>{text.cancel}</Button></div>{/if}
   {#if error}<div class="error">{text.error}: {error}</div>{/if}
   {#if notice}<div class="notice" role="status">{notice}</div>{/if}
-  <section class="split" style={`grid-template-columns: ${treeVisible ? (previewCollapsed ? `${treeWidth}px 6px minmax(220px, 1fr)` : `${treeWidth}px 6px minmax(220px, ${leftWidth}fr) 6px minmax(280px, ${100 - leftWidth}fr)`) : previewCollapsed ? "1fr" : `minmax(240px, ${leftWidth}%) 6px minmax(280px, 1fr)`}`}>
+  <section class="split" style={`grid-template-columns: ${treeVisible ? `${treeWidth}px 6px minmax(220px, 1fr)` : "1fr"}`}>
     {#if treeVisible}
-      <div class="tree-panel"><FolderTree nodes={treeNodes} currentUri={currentUri} {text} rootLabel={text.rootLabel} onToggle={toggleTreeNode} onSelect={selectTreeNode} onLoadMore={continueTrees} /></div>
+      <div class="tree-panel"><FolderTree nodes={treeNodes} currentUri={currentUri} {text} rootLabel={(bucketScoped && scopedBucket) || text.rootLabel} onToggle={toggleTreeNode} onSelect={selectTreeNode} onLoadMore={continueTrees} /></div>
       <button class="tree-splitter" aria-label="Resize tree" onpointerdown={startTreeResize}></button>
     {/if}
-    <ObjectList {entries} {selected} {checkedUris} {loading} {nextCursor} {focusTarget} {text} filterActive={!!filterQuery.trim()} onSelect={selectEntry} onOpen={openEntry} onContextMenu={openContextMenu} onBackgroundContextMenu={(event) => openContextMenu(event, null)} onLoadMore={() => load(currentUri, true)} onToggleCheck={toggleCheck} onToggleCheckAll={toggleCheckAll} />
-    {#if !previewCollapsed}<button class="splitter" aria-label="Resize panels" onpointerdown={startResize}></button>{/if}
-    {#if !previewCollapsed}<PreviewPane {selected} {preview} metadata={entryMetadata} {text} {readOnly} onRename={renameEntry} onDelete={deleteEntry} onDownload={downloadEntry} onShare={shareEntry} onVersions={showVersions} onDetails={showDetails} onSheetChange={(value) => (preview = value)} />{/if}
+    <ObjectList {entries} {selected} {checkedUris} {loading} {nextCursor} {focusTarget} {text} filterActive={!!filterQuery.trim()} onSelect={selectEntry} onOpen={openEntry} onDetails={openPreview} onContextMenu={openContextMenu} onBackgroundContextMenu={(event) => openContextMenu(event, null)} onLoadMore={() => load(currentUri, true)} onToggleCheck={toggleCheck} onToggleCheckAll={toggleCheckAll} />
   </section>
+  <Dialog.Root bind:open={previewOpen} onOpenChange={(value) => { if (!value) closePreview(); }}>
+    {#if selected}
+      <PreviewDrawer {selected} {preview} metadata={entryMetadata} {text} {readOnly} hasPrev={previewIndex > 0} hasNext={previewIndex >= 0 && previewIndex < previewFiles.length - 1} quickCopy={drawerQuick} copyState={drawerCopyState} onNavigate={navigatePreview} onQuickCopy={quickCopyShareLink} onCopyValue={copyDrawerValue} onRename={renameEntry} onDelete={deleteEntry} onDownload={downloadEntry} onShare={shareEntry} onVersions={showVersions} onSheetChange={(value) => (preview = value)} />
+    {/if}
+  </Dialog.Root>
   <Dialog.Root open={bucketInfoOpen} onOpenChange={(v) => (bucketInfoOpen = v)}>
     {#if bucketInfoOpen}
     <Dialog.Content class="dialog-content">
@@ -1338,7 +1359,7 @@
           <button role="menuitem" disabled={loading || operating} onclick={() => { contextMenu = null; folderUploadInput?.click(); }}><FolderUp size={14} />{text.uploadFolder}</button>
         {/if}
       {:else}
-      {#if contextMenu.entry.kind === "file"}<button role="menuitem" onclick={() => showVersions(contextMenu.entry)}><History size={14} />{text.versions}</button>{/if}
+      {#if contextMenu.entry.kind === "file"}<button role="menuitem" onclick={() => openPreview(contextMenu.entry)}><Info size={14} />{text.details}</button><button role="menuitem" onclick={() => showVersions(contextMenu.entry)}><History size={14} />{text.versions}</button>{/if}
       {#if contextMenu.entry.kind !== "bucket"}<button role="menuitem" onclick={() => showCopyPath(contextMenu.entry)}><Copy size={14} />{text.copyPath}</button>{/if}
       {#if contextMenu.entry.kind === "directory" || contextMenu.entry.kind === "bucket"}<button role="menuitem" onclick={() => openEntry(contextMenu.entry)}><FolderOpen size={14} />{text.open}</button><button role="menuitem" onclick={() => downloadArchive([contextMenu.entry.uri])}><FileArchive size={14} />{text.downloadZip}</button>{/if}
       {#if contextMenu.entry.kind !== "directory" && contextMenu.entry.kind !== "bucket"}<button role="menuitem" onclick={() => downloadEntry(contextMenu.entry)}><Download size={14} />{text.download}</button><button role="menuitem" onclick={() => shareEntry(contextMenu.entry)}><Link2 size={14} />{text.share}</button>{/if}
@@ -1349,14 +1370,14 @@
   {/if}
   <Dialog.Root bind:open={dialogOpen} onOpenChange={handleDialogOpenChange}>
     {#if dialog}
-      <Dialog.Content showCloseButton={false} class={`dialog-content${dialog.kind === "versions" ? " versions-dialog" : ""}`}>
+      <Dialog.Content showCloseButton={false} class={`dialog-content${dialog.kind === "versions" ? " versions-dialog" : dialog.kind === "share" || dialog.kind === "copy-path" || dialog.kind === "clipboard-upload" ? " wide-dialog" : ""}`}>
         <Dialog.Header>
-          <Dialog.Title>{dialog.kind === "versions" ? text.versions : dialog.kind === "details" ? text.details : dialog.kind === "delete" || dialog.kind === "delete-batch" ? text.delete : dialog.kind === "rename" ? text.rename : dialog.kind === "share" ? text.share : dialog.kind === "copy-path" ? text.copyPath : dialog.kind === "clipboard-upload" ? text.clipboardUploaded : dialog.kind === "upload" ? text.upload : dialog.kind === "overwrite" ? text.overwriteTitle : text.newFolder}</Dialog.Title>
+          <Dialog.Title>{dialog.kind === "versions" ? text.versions : dialog.kind === "delete" || dialog.kind === "delete-batch" ? text.delete : dialog.kind === "rename" ? text.rename : dialog.kind === "share" ? text.share : dialog.kind === "copy-path" ? text.copyPath : dialog.kind === "clipboard-upload" ? text.clipboardUploaded : dialog.kind === "upload" ? text.upload : dialog.kind === "overwrite" ? text.overwriteTitle : text.newFolder}</Dialog.Title>
           {#if dialog.kind === "delete"}<Dialog.Description>{text.confirmDelete.replace("{name}", dialog.entry.name)}</Dialog.Description>
           {:else if dialog.kind === "delete-batch"}<Dialog.Description>{text.confirmDeleteCount.replace("{count}", dialog.count)}</Dialog.Description>
           {:else if dialog.kind === "overwrite"}<Dialog.Description>{text.confirmOverwrite.replace("{name}", dialog.name)}</Dialog.Description>
           {:else if dialog.kind === "upload"}<Dialog.Description>{text.selectedFiles.replace("{count}", dialog.count).replace("{size}", formatObjectSize(dialog.size, text.locale))}{#if dialog.folder} · {text.uploadFolder}{/if}</Dialog.Description>
-          {:else if dialog.kind === "share" || dialog.kind === "versions" || dialog.kind === "details" || dialog.kind === "copy-path" || dialog.kind === "clipboard-upload"}<Dialog.Description>{dialog.entry.name}</Dialog.Description>{/if}
+          {:else if dialog.kind === "share" || dialog.kind === "versions" || dialog.kind === "copy-path" || dialog.kind === "clipboard-upload"}<Dialog.Description class="dialog-desc" title={dialog.entry?.name}>{dialog.entry.name}</Dialog.Description>{/if}
         </Dialog.Header>
         {#if dialog.kind === "share"}
           <label class="dialog-field">{text.shareExpires}
@@ -1379,17 +1400,6 @@
             {/each}{/if}
           </div>
           {#if dialog.truncated}<p class="share-hint">{text.versionsTruncated}</p>{/if}
-        {:else if dialog.kind === "details"}
-          {@const detail = { size: dialog.metadata?.size ?? dialog.entry.size, type: dialog.metadata?.contentType || dialog.entry.contentType || "", modified: dialog.metadata?.lastModified || dialog.entry.modifiedAt || "", etag: dialog.metadata?.etag || "" }}
-          {#if dialog.loading}<p class="share-hint">{text.loading}</p>
-          {:else}
-            <dl class="details-list">
-              <div><dt>{text.size}</dt><dd title={Number.isFinite(detail.size) ? `${detail.size.toLocaleString(text.locale)} B` : ""}>{Number.isFinite(detail.size) ? formatObjectSize(detail.size, text.locale) : "—"}</dd></div>
-              <div><dt>{text.type}</dt><dd class="detail-mono" title={detail.type}>{detail.type || "—"}</dd></div>
-              <div><dt>{text.modified}</dt><dd title={text.modifiedHint}>{detail.modified ? formatObjectModified(detail.modified, text.locale) : "—"}</dd></div>
-              <div><dt>ETag</dt><dd class="detail-mono" title={detail.etag}>{detail.etag || "—"}</dd></div>
-            </dl>
-          {/if}
         {:else if dialog.kind === "copy-path"}
           <div class="copy-path-rows">
             <div class="copy-path-row">
@@ -1434,8 +1444,6 @@
             <Button disabled={!dialog.url} onclick={copyShareUrl}>{shareCopied ? text.copied : text.copy}</Button>
           {:else if dialog.kind === "versions"}
             <Button variant="outline" onclick={cancelDialog}>{text.close}</Button>
-          {:else if dialog.kind === "details"}
-            <Button onclick={cancelDialog}>{text.close}</Button>
           {:else if dialog.kind === "copy-path"}
             <Button variant="outline" onclick={cancelDialog}>{text.close}</Button>
           {:else if dialog.kind === "clipboard-upload"}
@@ -1481,6 +1489,8 @@
   .crumb { flex: 0 0 auto; max-width: 220px; padding: 4px 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted-foreground, color-mix(in srgb, CanvasText 55%, transparent)); border: 0; border-radius: 5px; background: transparent; font: 12px ui-monospace, monospace; cursor: pointer; }
   .crumb:hover { color: var(--color-foreground, CanvasText); background: color-mix(in srgb, CanvasText 6%, transparent); }
   .crumb.current { color: var(--color-foreground, CanvasText); font-weight: 600; background: color-mix(in srgb, CanvasText 5%, transparent); }
+  .crumb-scheme { color: color-mix(in srgb, CanvasText 40%, transparent); font-weight: 400; }
+  .crumb.current .crumb-scheme { color: color-mix(in srgb, CanvasText 45%, transparent); }
   .crumb-sep { display: grid; flex: 0 0 auto; place-items: center; color: color-mix(in srgb, CanvasText 30%, transparent); }
   .path-edit { flex: 0 0 auto; }
   .readonly-badge { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; height: 26px; padding: 0 10px; color: var(--color-destructive, #dc2626); border: 1px solid color-mix(in srgb, var(--color-destructive, #dc2626) 35%, transparent); border-radius: 13px; background: color-mix(in srgb, var(--color-destructive, #dc2626) 8%, transparent); font-size: 12px; font-weight: 500; }
@@ -1496,10 +1506,6 @@
   .transfer-fill { height: 100%; border-radius: 3px; background: var(--color-primary, #6d5dfc); transition: width 150ms ease; }
   .transfer-percent { flex: 0 0 auto; min-width: 34px; text-align: right; color: var(--color-muted-foreground, color-mix(in srgb, CanvasText 55%, transparent)); font-variant-numeric: tabular-nums; }
   .split { display: grid; min-height: 0; flex: 1; overflow: hidden; border: 1px solid color-mix(in srgb, CanvasText 12%, transparent); border-radius: 6px; box-shadow: 0 1px 3px color-mix(in srgb, CanvasText 7%, transparent); }
-  .splitter { position: relative; width: 6px; height: 100%; padding: 0; border-radius: 0; background: transparent; cursor: col-resize; }
-  .splitter::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% - 0.5px); width: 1px; background: var(--color-border, color-mix(in srgb, CanvasText 11%, transparent)); }
-  .splitter:hover { background: color-mix(in srgb, var(--color-primary, #6d5dfc) 22%, transparent); }
-  .splitter:hover::after { background: var(--color-primary, #6d5dfc); }
   :global(html), :global(body), :global(#app) { height: 100%; overflow: hidden; }
   :global(body) { min-width: 0; color: var(--color-foreground, CanvasText); background: var(--color-background, Canvas); }
   main { height: 100%; min-height: 0; gap: 8px; padding: 10px 12px; background: var(--color-background, Canvas); }
@@ -1507,8 +1513,10 @@
   .path-group { border-color: var(--color-border, color-mix(in srgb, CanvasText 10%, transparent)); background: var(--color-background, Canvas); }
   .toolbar input { border-color: var(--color-border, color-mix(in srgb, CanvasText 14%, transparent)); background: var(--color-background, Canvas); }
   .split { border-color: var(--color-border, color-mix(in srgb, CanvasText 12%, transparent)); border-radius: 6px; background: var(--color-background, Canvas); }
-  :global(.dialog-content) { width: min(360px, 100%); }
+  :global(.dialog-content) { width: min(360px, 100%); overflow-x: hidden; }
   :global(.versions-dialog) { width: min(640px, 100%); }
+  :global(.wide-dialog) { width: min(520px, 100%); }
+  :global(.dialog-content .dialog-desc) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
   .versions-list { max-height: 50vh; overflow: auto; font-size: 12px; }
   .version-row { padding: 12px 0; border-bottom: 1px solid var(--color-border, #8884); }
   .version-row code { display: block; overflow-wrap: anywhere; user-select: text; }
@@ -1521,11 +1529,6 @@
   .share-url { display: grid; gap: 6px; margin-top: 12px; }
   .share-url input { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; font: 11px/1.4 ui-monospace, monospace; }
   .share-error { color: var(--color-destructive, #dc2626); font-size: 12px; }
-  .details-list { display: grid; gap: 10px; margin: 4px 0 0; font-size: 12px; }
-  .details-list div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: baseline; }
-  .details-list dt { color: var(--color-muted-foreground, color-mix(in srgb, CanvasText 55%, transparent)); }
-  .details-list dd { margin: 0; min-width: 0; overflow-wrap: anywhere; user-select: text; font-variant-numeric: tabular-nums; }
-  .details-list .detail-mono { font-family: ui-monospace, monospace; font-size: 11px; }
   .share-hint { color: var(--color-muted-foreground, color-mix(in srgb, CanvasText 55%, transparent)); font-size: 12px; }
   .copy-path-rows { display: grid; gap: 10px; margin-top: 12px; }
   .copy-path-row { display: grid; grid-template-columns: minmax(72px, auto) minmax(0, 1fr) auto; align-items: center; gap: 8px; }

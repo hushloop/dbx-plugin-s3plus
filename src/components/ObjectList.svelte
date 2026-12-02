@@ -1,8 +1,9 @@
 <script>
   import FileIcon from "./FileIcon.svelte";
+  import { Info } from "@lucide/svelte";
   import { formatObjectModified, formatObjectSize } from "../lib/object-metadata.js";
 
-  let { entries = [], selected = null, checkedUris = [], loading = false, nextCursor = "", focusTarget = null, text, filterActive = false, onSelect, onOpen, onContextMenu, onBackgroundContextMenu, onLoadMore, onToggleCheck, onToggleCheckAll } = $props();
+  let { entries = [], selected = null, checkedUris = [], loading = false, nextCursor = "", focusTarget = null, text, filterActive = false, onSelect, onOpen, onDetails, onContextMenu, onBackgroundContextMenu, onLoadMore, onToggleCheck, onToggleCheckAll } = $props();
   let listElement = $state(null);
   let loadMoreSentinel = $state(null);
   let sentinelVisible = false;
@@ -82,6 +83,7 @@
             <span class="entry-meta entry-size" title={entry.kind === "file" && Number.isFinite(entry.size) ? `${entry.size.toLocaleString(text.locale)} B` : ""}>{formatObjectSize(entry.kind === "file" ? entry.size : undefined, text.locale)}</span>
             <span class="entry-meta" title={entry.modifiedAt || ""}>{formatObjectModified(entry.modifiedAt, text.locale)}</span>
           </button>
+          {#if entry.kind === "file"}<button type="button" class="row-details" aria-label={text.details} title={text.details} onclick={(event) => { event.stopPropagation(); onDetails?.(entry); }}><Info size={13} /></button>{/if}
         </div>
       {/each}
       {#if nextCursor}<div bind:this={loadMoreSentinel} class:loading={loading} class="load-more-status" role="status" aria-live="polite">{#if loading}<span class="spinner" aria-hidden="true"></span>{text.loading}{/if}</div>{/if}
@@ -125,4 +127,7 @@
   .list-header, .entry-row { border-color: var(--color-border, color-mix(in srgb, CanvasText 12%, transparent)); }
   .list-header, .entry-meta { color: var(--color-muted-foreground, var(--color-foreground, CanvasText)); }
   .entry-row { min-height: 32px; }
+  .row-details { display: grid; flex: 0 0 auto; place-items: center; width: 24px; height: 24px; padding: 0; margin-right: -4px; color: var(--color-muted-foreground, color-mix(in srgb, CanvasText 55%, transparent)); border: 0; border-radius: 6px; background: transparent; cursor: pointer; opacity: 0; transition: opacity 120ms ease, background-color 120ms ease; }
+  .row-details:hover { background: color-mix(in srgb, CanvasText 8%, transparent); }
+  .entry-row:hover .row-details, .row-details:focus-visible { opacity: 1; }
 </style>
