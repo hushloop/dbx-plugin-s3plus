@@ -17,7 +17,7 @@
   "source": "https://github.com/hushloop/dbx-plugin-s3plus",
   "homepage": "https://github.com/hushloop/dbx-plugin-s3plus",
   "license": "Apache-2.0",
-  "releaseNotes": "Object preview is now an Aliyun-console-style details drawer instead of a fixed side pane: it slides over a full-width object list, opens from the row details button, double-click, context menu, or the toolbar, closes via the X button, an outside click, or Escape, and offers previous/next navigation across the listed files. Inside the drawer the file name, the bucket-less relative path, and the ETag are one-click copyable, a 24-hour presigned link can be quick-copied without opening the share dialog, and download, share, version history, rename, and delete sit at the bottom. Breadcrumbs now read s3://bucket/path — the redundant S3 root node is gone and bucket-pinned connections show the bucket name immediately. The Share dialog no longer breaks its layout on very long object names (wider dialog, two-line name clamp, no horizontal scrolling), and the 'Public URL base' connection field is renamed 'Custom domain' with a clearer description.",
+  "releaseNotes": "Large-file uploads now run several 16 MiB multipart parts in parallel instead of one-by-one stop-and-wait streaming, roughly doubling end-to-end throughput while uploads stay cancellable and memory-bounded. The plugin moves to a new identity io.github.hushloop.s3plus (publisher hushloop) after the maintainer's GitHub account rename, introduces a new S3-cloud brand icon, and its store description now enumerates the full feature set. README and NOTICE add provenance and acknowledgements sections.",
   "localizations": {
     "zh-CN": {
       "name": "S3 Browser Plus",
