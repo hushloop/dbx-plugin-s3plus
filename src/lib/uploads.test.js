@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inlineUploadBytes, resolveUploadTarget, uploadFile, uploadPathTarget, uploadTarget, uploadTargetDraft } from "./uploads.js";
+import { inlineUploadBytes, resolveUploadTarget, uploadDialogPrefill, uploadFile, uploadPathTarget, uploadTarget, uploadTargetDraft } from "./uploads.js";
 
 test("folder targets preserve hierarchy, Unicode, reserved characters and the root folder", () => {
   assert.equal(uploadTarget("s3://bucket/base/", { name: "a #%.txt", webkitRelativePath: "资料/子目录/a #%.txt" }), "s3://bucket/base/%E8%B5%84%E6%96%99/%E5%AD%90%E7%9B%AE%E5%BD%95/a%20%23%25.txt");
@@ -29,6 +29,24 @@ test("upload targets resolve from the editable draft into encoded base URIs", ()
   // Free-roaming connections have no bucket to land in without a path.
   assert.equal(resolveUploadTarget("", { bucketScoped: false }), null);
   assert.equal(resolveUploadTarget(" / ", { bucketScoped: false }), null);
+});
+
+test("dialog prefill always names a bucket, including bucket-scoped roots", () => {
+  assert.equal(uploadDialogPrefill("s3://bucket/a%20b/", { bucketScoped: false }), "bucket/a%20b");
+  assert.equal(uploadDialogPrefill("s3://bucket/", { bucketScoped: false }), "bucket");
+  // Bucket-scoped connections prepend the pinned name: at the bucket root the
+  // box reads exactly the bucket name instead of coming up empty.
+  assert.equal(uploadDialogPrefill("s3:/资料/2026/", { bucketScoped: true, scopedBucket: "mybucket" }), "mybucket/资料/2026");
+  assert.equal(uploadDialogPrefill("s3:/", { bucketScoped: true, scopedBucket: "mybucket" }), "mybucket");
+  // Without a known bucket name the plain draft is the best available seed.
+  assert.equal(uploadDialogPrefill("s3:/", { bucketScoped: true, scopedBucket: "" }), "");
+  assert.equal(uploadDialogPrefill("s3:/logs/", { bucketScoped: true, scopedBucket: "" }), "logs");
+  // A key folder named like the bucket only strips once, keeping the folder.
+  assert.equal(uploadDialogPrefill("s3:/mybucket", { bucketScoped: true, scopedBucket: "mybucket" }), "mybucket/mybucket");
+  // Prefill and resolve round-trip to the intended target for both shapes.
+  assert.equal(resolveUploadTarget(uploadDialogPrefill("s3:/", { bucketScoped: true, scopedBucket: "mybucket" }), { bucketScoped: true, scopedBucket: "mybucket" }), "s3:/");
+  assert.equal(resolveUploadTarget(uploadDialogPrefill("s3:/资料/2026/", { bucketScoped: true, scopedBucket: "mybucket" }), { bucketScoped: true, scopedBucket: "mybucket" }), "s3:/%E8%B5%84%E6%96%99/2026/");
+  assert.equal(resolveUploadTarget(uploadDialogPrefill("s3://bucket/base/", { bucketScoped: false }), { bucketScoped: false }), "s3://bucket/base/");
 });
 
 test("small and empty files request a new version without bypassing overwrite protection", async () => {

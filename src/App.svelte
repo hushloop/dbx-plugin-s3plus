@@ -5,7 +5,7 @@
   import FolderTree from "./components/FolderTree.svelte";
   import { Button } from "./lib/components/ui/button/index.js";
   import * as Dialog from "./lib/components/ui/dialog/index.js";
-  import { inlineUploadBytes, resolveUploadTarget, uploadFile, uploadPathTarget, uploadTarget, uploadTargetDraft } from "./lib/uploads.js";
+  import { inlineUploadBytes, resolveUploadTarget, uploadDialogPrefill, uploadFile, uploadPathTarget, uploadTarget } from "./lib/uploads.js";
   import { collectDroppedFiles } from "./lib/drag-drop.js";
   import { mapWithConcurrency } from "./lib/concurrency.js";
   import { clipboardImageMarkdown, clipboardImagePath } from "./lib/clipboard-image.js";
@@ -40,7 +40,7 @@
       capOK: "configured", capUnconfigured: "not configured", capUnsupported: "not supported by provider", capError: "error",
       uploadFolder: "Upload folder", folderUploadHint: "Preserves the selected folder and nested files. Empty folders are omitted by the browser.", uploadCancelled: "Upload cancelled. Completed files are kept.", confirmingUpload: "Waiting for storage confirmation…", versions: "Versions", noVersions: "No versions found.", latestVersion: "Latest", deletedVersion: "Delete marker", versionsTruncated: "Showing the first 1,000 versions.", versionUploadHint: "Same-name uploads create a new version when bucket versioning is enabled; otherwise you will be asked whether to overwrite.",
       dropUpload: "Drop files or folders here to upload", overwriteAll: "Overwrite all", skipFile: "Skip", skipAll: "Skip all", uploadQueue: "Upload queue", uploadFinished: "Upload finished: {done} succeeded, {skipped} skipped, {failed} failed.", statusPending: "Pending", statusDone: "Done", statusFailed: "Failed", statusSkipped: "Skipped", statusCancelled: "Cancelled",
-      uploadTo: "Upload to", selectedFiles: "{count} files · {size}", uploadTargetRequired: "Enter a target path starting with the bucket name.", uploadTargetHint: "Missing folders are created automatically, so the path may point anywhere in the bucket.",
+      uploadTo: "Upload to", selectedFiles: "{count} files · {size}", uploadTargetRequired: "Enter a target path starting with the bucket name.", uploadTargetHint: "Missing folders are created automatically, so the path may point anywhere in the bucket.", uploadTargetStale: "The connection changed while this dialog was open. Close it and start the upload again.",
     },
     zh: {
       locale: "zh-CN", size: "大小", modified: "修改时间", modifiedHint: "S3 最后修改时间（上传或覆盖），按本地时区显示。", saving: "正在保存",
@@ -58,7 +58,7 @@
       capOK: "已配置", capUnconfigured: "未配置", capUnsupported: "厂商不支持", capError: "错误",
       uploadFolder: "上传文件夹", folderUploadHint: "保留所选文件夹及嵌套文件的路径。浏览器不会包含空文件夹。", uploadCancelled: "上传已取消，已完成的文件会保留。", confirmingUpload: "等待存储服务确认…", versions: "版本历史", noVersions: "未找到历史版本。", latestVersion: "最新", deletedVersion: "删除标记", versionsTruncated: "仅显示前 1,000 个版本。", versionUploadHint: "同名上传在存储桶启用版本管理时自动创建新版本，否则会询问是否覆盖。",
       dropUpload: "松开鼠标，上传文件或文件夹", overwriteAll: "全部覆盖", skipFile: "跳过", skipAll: "全部跳过", uploadQueue: "上传队列", uploadFinished: "上传完成：成功 {done} 个，跳过 {skipped} 个，失败 {failed} 个。", statusPending: "等待中", statusDone: "完成", statusFailed: "失败", statusSkipped: "已跳过", statusCancelled: "已取消",
-      uploadTo: "上传至", selectedFiles: "{count} 个文件 · {size}", uploadTargetRequired: "请输入以桶名开头的目标路径。", uploadTargetHint: "目录不存在时会自动创建，可填写桶内任意路径。",
+      uploadTo: "上传至", selectedFiles: "{count} 个文件 · {size}", uploadTargetRequired: "请输入以桶名开头的目标路径。", uploadTargetHint: "目录不存在时会自动创建，可填写桶内任意路径。", uploadTargetStale: "弹窗打开期间连接已切换，请关闭后重新发起上传。",
     },
   };
 
@@ -110,6 +110,10 @@
   let filterQuery = $state("");
   let filterTimer;
   let pendingLoadUri = "";
+  // The connection that produced the on-screen listing; the upload dialog
+  // seeds from currentUri only when this matches the active connection, so a
+  // context switch never prefills the previous connection's path.
+  let listedConnectionId = "";
   let pathEditing = $state(false);
   let pathDraft = $state("");
   let pathInput = $state(null);
@@ -375,6 +379,7 @@
         entries = sortEntriesDirectoryFirst(incoming);
       }
       currentUri = uri;
+      listedConnectionId = connectionId();
       nextCursor = result?.nextCursor || "";
       if (!append) {
         bucketMode = !!result?.bucketMode;
@@ -384,7 +389,9 @@
           // free-roaming connection, keys mean the bucket is pinned.
           bucketScoped = !bucketMode;
           if (!bucketScoped) scopedBucket = "";
-          else if (entries[0]) scopedBucket = entries[0].uri.split("/")[2] || scopedBucket;
+          // The pinned bucket name normally comes from the listing; an empty
+          // bucket has no entries, so fall back to the connection context.
+          else scopedBucket = entries[0]?.uri.split("/")[2] || context?.database || "";
         }
         checkedUris = [];
         clearPreview();
@@ -573,15 +580,20 @@
     operating = true;
     error = "";
     try {
-      const result = await operation();
-      // The user may have navigated elsewhere mid-operation (uploads run for
-      // minutes); only reload the folder the operation targeted if it is still
-      // on screen, never yank them back to it.
-      if (currentUri === refreshUri) await load(currentUri);
-      return result;
+      return await operation();
     } catch (cause) {
       error = cause?.name === "AbortError" ? text.uploadCancelled : cause?.message || `${text.operationFailed}: ${String(cause)}`;
     } finally {
+      // Success, failure, and cancel alike can leave visible changes behind (a
+      // cancelled upload keeps its finished files), so reload the folder the
+      // operation targeted whenever it is still on screen — never yank the
+      // user back to it.
+      const banner = { error, notice };
+      if (currentUri === refreshUri) await load(currentUri);
+      // load() resets the banners; keep what this operation reported, but let
+      // a failing refresh surface its own error when the operation had none.
+      error = banner.error || error;
+      notice = banner.notice || notice;
       operating = false;
       transfer = null;
       void refreshOpenTree();
@@ -605,12 +617,17 @@
 
   // Files picked through the inputs and files dropped onto the window all
   // funnel into one confirm dialog: the prefilled "upload to" path can be
-  // edited to any folder, so users never navigate to the target first.
+  // edited to any folder, so users never navigate to the target first. The
+  // prefill always names the bucket (bucket-scoped connections prepend the
+  // pinned name, so the box never comes up empty), and the connection shape is
+  // snapshotted so a mid-dialog switch cannot resolve against stale state.
   function openUploadDialog(files, folder) {
     if (!files.length || readOnly || operating) return;
     const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
     pendingUpload = { files };
-    dialog = { kind: "upload", value: displayUri(uploadTargetDraft(currentUri)), count: files.length, size: totalBytes, folder: folder || files.some((file) => file.webkitRelativePath), error: "" };
+    const shape = { bucketScoped, scopedBucket };
+    const seedUri = listedConnectionId === connectionId() ? currentUri : TREE_ROOT;
+    dialog = { kind: "upload", value: displayUri(uploadDialogPrefill(seedUri, shape)), shape, connection: connectionId(), count: files.length, size: totalBytes, folder: folder || files.some((file) => file.webkitRelativePath), error: "" };
     dialogOpen = true;
     // The dialog body mounts through a portal; focus lands once it has painted.
     void tick().then(() => requestAnimationFrame(() => { uploadTargetInput?.focus(); uploadTargetInput?.select(); }));
@@ -627,7 +644,14 @@
     const active = dialog;
     const upload = pendingUpload;
     if (active?.kind !== "upload" || !upload) return;
-    const uploadUri = resolveUploadTarget(active.value, { bucketScoped, scopedBucket });
+    // The dialog snapshot must still describe the live connection; a switch
+    // under an open dialog would otherwise resolve the typed path against the
+    // wrong bucket shape. Refuse instead of guessing.
+    if (active.connection !== connectionId() || listedConnectionId !== connectionId()) {
+      active.error = text.uploadTargetStale;
+      return;
+    }
+    const uploadUri = resolveUploadTarget(active.value, active.shape);
     if (!uploadUri) {
       active.error = text.uploadTargetRequired;
       return;
@@ -757,6 +781,13 @@
         return uploadQueue.filter((item) => item.status === "done").map((item) => item.targetUri);
       } finally {
         uploadController = undefined;
+        // Make settled files visible right away: an active prefix search
+        // would otherwise keep the just-uploaded names out of the refreshed
+        // list, which reads as "the refresh did nothing".
+        if (currentUri === uploadUri && filterQuery) {
+          clearTimeout(filterTimer);
+          filterQuery = "";
+        }
       }
     }, uploadUri);
   }

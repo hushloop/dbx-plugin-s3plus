@@ -22,6 +22,16 @@ export function uploadTargetDraft(uri) {
   return String(uri || "").replace(/^s3:\/*/, "").replace(/\/+$/, "");
 }
 
+// The dialog prefill built from the draft: bucket-scoped connections put the
+// pinned bucket name in front (normalizePathInput tolerates and strips it), so
+// the box always names a bucket — at the bucket root it reads exactly the
+// bucket name instead of coming up empty.
+export function uploadDialogPrefill(uri, { bucketScoped = false, scopedBucket = "" } = {}) {
+  const draft = uploadTargetDraft(uri);
+  if (!bucketScoped || !scopedBucket || draft.startsWith(`${scopedBucket}/`)) return draft;
+  return `${scopedBucket}${draft ? `/${draft}` : ""}`;
+}
+
 // Resolves the dialog draft into the upload base URI, percent-encoded to match
 // the entry URIs the backend returns (so the post-upload folder refresh still
 // recognizes the target). Free-roaming connections need a bucket in the draft;
