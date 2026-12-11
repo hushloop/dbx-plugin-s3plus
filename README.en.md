@@ -5,8 +5,8 @@ English | [简体中文](README.md)
 S3 Browser Plus is a plugin for [DBX](https://github.com/t8y2/dbx), the open-source database workbench. It turns S3-compatible object storage — AWS S3, MinIO, Cloudflare R2, UFile, Ceph, and more — into a first-class filesystem inside DBX: browse buckets and folders, stream previews, upload and download large objects, package folders as ZIP archives, and share files with presigned links.
 > This project is forked from [t8y2/dbx-plugin-s3](https://github.com/t8y2/dbx-plugin-s3) (Apache-2.0) with additional upload, preview, and connection-form improvements. Thanks to the original author.
 
-[![CI](https://github.com/xinmengzou/dbx-plugin-s3plus/actions/workflows/ci.yml/badge.svg)](https://github.com/xinmengzou/dbx-plugin-s3plus/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/xinmengzou/dbx-plugin-s3plus)](https://github.com/xinmengzou/dbx-plugin-s3plus/releases)
+[![CI](https://github.com/hushloop/dbx-plugin-s3plus/actions/workflows/ci.yml/badge.svg)](https://github.com/hushloop/dbx-plugin-s3plus/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/hushloop/dbx-plugin-s3plus)](https://github.com/hushloop/dbx-plugin-s3plus/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 ## Features
@@ -148,11 +148,17 @@ The plugin repository needs no marketplace automation secrets. An optional `.dbx
 
 ## Contributing
 
-Bug reports and pull requests for this plugin belong in [xinmengzou/dbx-plugin-s3plus](https://github.com/xinmengzou/dbx-plugin-s3plus). Do not submit plugin source to [t8y2/dbx](https://github.com/t8y2/dbx); that repository accepts plugin host, SDK, CLI, schema, documentation, and official-example changes only.
+Bug reports and pull requests for this plugin belong in [hushloop/dbx-plugin-s3plus](https://github.com/hushloop/dbx-plugin-s3plus). Do not submit plugin source to [t8y2/dbx](https://github.com/t8y2/dbx); that repository accepts plugin host, SDK, CLI, schema, documentation, and official-example changes only.
 
 ## Security
 
 Access keys, secret keys, and session tokens live in DBX's connection secret storage. Never put them in this repository, manifests, issue reports, logs, or test fixtures.
+
+## Acknowledgements
+
+- This project is forked from [t8y2/dbx-plugin-s3](https://github.com/t8y2/dbx-plugin-s3) (Apache-2.0) and builds on its browsing, transfer, preview, and connection-form foundation. Thanks to the original author and community contributors.
+- S3 connections and object operations are built on [minio-go](https://github.com/minio/minio-go) (Apache-2.0).
+- The plugin icon `assets/plugin.svg` is this project's own brand mark (the "S3 cloud", designed by the maintainer hushloop); it is not derived from upstream assets.
 
 ## License
 

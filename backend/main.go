@@ -10,9 +10,9 @@ import (
 )
 
 const (
-	pluginID             = "io.github.xinmengzou.s3plus"
-	pluginVersion        = "0.4.1"
-	filesystemProvider   = "io.github.xinmengzou.s3plus.files"
+	pluginID             = "io.github.hushloop.s3plus"
+	pluginVersion        = "0.5.0"
+	filesystemProvider   = "io.github.hushloop.s3plus.files"
 	maxInlineBytes       = 4 * 1024 * 1024
 	streamChunkBytes     = 256 * 1024
 	maxStreamBytes       = 8 * 1024 * 1024 * 1024 // 流式下载硬顶;老宿主由前端按能力保持 256MiB

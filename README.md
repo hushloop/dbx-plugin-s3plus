@@ -5,8 +5,8 @@
 S3 Browser Plus 是 [DBX](https://github.com/t8y2/dbx)（开源数据库工作台）的插件。它把 S3 兼容的对象存储——AWS S3、MinIO、Cloudflare R2、UFile、Ceph 等——变成 DBX 里的一等文件系统：浏览存储桶和目录、流式预览、上传下载大文件、目录打包 ZIP 下载、用预签名链接分享文件。
 > 本项目 fork 自 [t8y2/dbx-plugin-s3](https://github.com/t8y2/dbx-plugin-s3)（Apache-2.0），在上游基础上增强了上传体验、预览面板与连接表单等，感谢原作者。
 
-[![CI](https://github.com/xinmengzou/dbx-plugin-s3plus/actions/workflows/ci.yml/badge.svg)](https://github.com/xinmengzou/dbx-plugin-s3plus/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/xinmengzou/dbx-plugin-s3plus)](https://github.com/xinmengzou/dbx-plugin-s3plus/releases)
+[![CI](https://github.com/hushloop/dbx-plugin-s3plus/actions/workflows/ci.yml/badge.svg)](https://github.com/hushloop/dbx-plugin-s3plus/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/hushloop/dbx-plugin-s3plus)](https://github.com/hushloop/dbx-plugin-s3plus/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 ## 功能
@@ -29,7 +29,7 @@ S3 Browser Plus 是 [DBX](https://github.com/t8y2/dbx)（开源数据库工作�
 **传输**
 
 - 通过 DBX 插件流式 API 做预览（256 KiB 分块）——UI 从不会把整个对象塞进一次 JSON-RPC 响应。
-- 大文件上传走 DBX 分帧二进制通道，由后端以 S3 分段上传写入；内联写方法保持 4 MiB 上限。
+- 大文件上传走 DBX 分帧二进制通道，由后端以 S3 分段上传并发写入（多片同时传输，内存占用有上限）；内联写方法保持 4 MiB 上限。
 - 上传按真实文件大小选择分段，采用有界发送窗口和后端进度确认；可在上传时浏览其他目录或取消上传，目标目录和连接保持不变。UI 中超过 256 KiB 的文件使用二进制通道。
 - 选择文件/文件夹或把文件拖入窗口后，先弹出确认对话框，可在「上传至」一栏直接修改目标目录（默认当前目录，无需先导航到目标位置）；目录不存在时会自动创建。
 - 支持选择整个文件夹上传，保留所选文件夹及其子目录、中文文件名和零字节文件。浏览器目录选择不会包含空文件夹；遇到错误停止后续上传，已成功上传的文件会保留。
@@ -153,11 +153,17 @@ CI 和发布构建使用同一份 `pnpm-lock.yaml`，不会在发版时重新解
 
 ## 参与贡献
 
-本插件的缺陷报告和拉取请求请提交到 [xinmengzou/dbx-plugin-s3plus](https://github.com/xinmengzou/dbx-plugin-s3plus)。不要把插件源码提交到 [t8y2/dbx](https://github.com/t8y2/dbx)；那个仓库只接受插件宿主、SDK、CLI、schema、文档和官方示例的变更。
+本插件的缺陷报告和拉取请求请提交到 [hushloop/dbx-plugin-s3plus](https://github.com/hushloop/dbx-plugin-s3plus)。不要把插件源码提交到 [t8y2/dbx](https://github.com/t8y2/dbx)；那个仓库只接受插件宿主、SDK、CLI、schema、文档和官方示例的变更。
 
 ## 安全
 
 访问密钥、秘密密钥和会话令牌都保存在 DBX 的连接密钥存储中。绝不要把它们放进本仓库、manifest、缺陷报告、日志或测试夹具。
+
+## 出处与借鉴
+
+- 本项目 fork 自 [t8y2/dbx-plugin-s3](https://github.com/t8y2/dbx-plugin-s3)(Apache-2.0),在其浏览、传输、预览与连接表单基础上持续增强;感谢原作者与社区贡献者。
+- S3 连接与对象读写基于 [minio-go](https://github.com/minio/minio-go)(Apache-2.0)。
+- 插件图标 `assets/plugin.svg` 是本项目的自有品牌标志("S3 云朵",由维护者 hushloop 设计),不取自上游项目资源。
 
 ## 许可证
 
