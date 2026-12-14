@@ -14,10 +14,10 @@
     "host.clipboard:read",
     "host.storage"
   ],
-  "source": "https://github.com/hushloop/dbx-plugin-s3plus",
+  "source": "https://github.com/hushloop/dbx-plugin-s3plus/tree/v0.5.0",
   "homepage": "https://github.com/hushloop/dbx-plugin-s3plus",
   "license": "Apache-2.0",
-  "releaseNotes": "Large-file uploads now run several 16 MiB multipart parts in parallel instead of one-by-one stop-and-wait streaming, roughly doubling end-to-end throughput while uploads stay cancellable and memory-bounded. The plugin moves to a new identity io.github.hushloop.s3plus (publisher hushloop) after the maintainer's GitHub account rename, introduces a new S3-cloud brand icon, and its store description now enumerates the full feature set. README and NOTICE add provenance and acknowledgements sections.",
+  "releaseNotes": "Large-file uploads now run several 16 MiB multipart parts in parallel instead of one-by-one stop-and-wait streaming, roughly doubling end-to-end throughput while uploads stay cancellable and memory-bounded, and the upload target directory auto-refreshes after uploads complete. This entry replaces the legacy io.github.xinmengzou.s3plus listing (the maintainer's GitHub account was renamed from xinmengzou to hushloop; the plugin identity was re-registered accordingly) and introduces a new S3-cloud brand icon. README and NOTICE add provenance and acknowledgements sections.",
   "localizations": {
     "zh-CN": {
       "name": "S3 Browser Plus",
