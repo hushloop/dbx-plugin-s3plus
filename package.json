@@ -29,6 +29,6 @@
   "dependencies": {
     "mammoth": "^1.12.2",
     "marked": "^15.0.12",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }

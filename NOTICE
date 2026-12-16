@@ -3,7 +3,10 @@ Copyright 2026 hushloop
 
 This product includes software derived from S3 Browser
 (https://github.com/t8y2/dbx-plugin-s3), Copyright t8y2,
-licensed under the Apache License, Version 2.0.
+licensed under the Apache License, Version 2.0. The upstream baseline
+for this fork is upstream main at commit 0b89bcdddc (2026-09-27);
+the fork was created on 2026-11-24 and the upstream has not published
+further commits since that baseline.
 
 Modifications by the S3 Browser Plus community fork (hushloop and
 contributors): upload experience enhancements (drag-and-drop uploads with
