@@ -173,7 +173,9 @@ func TestParseConnectionPublicURLBase(t *testing.T) {
 		{name: "query rejected", value: "https://cdn.example.com/?token=1", rejected: true},
 		{name: "fragment rejected", value: "https://cdn.example.com/#top", rejected: true},
 		{name: "ftp rejected", value: "ftp://cdn.example.com", rejected: true},
-		{name: "bare host rejected", value: "cdn.example.com", rejected: true},
+		{name: "bare host gains https", value: "cdn.example.com", expected: "https://cdn.example.com"},
+		{name: "bare host with path gains https", value: "cdn.example.com/assets", expected: "https://cdn.example.com/assets"},
+		{name: "bare host with query rejected", value: "cdn.example.com/?token=1", rejected: true},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

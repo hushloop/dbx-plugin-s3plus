@@ -85,6 +85,11 @@ func parseConnection(values map[string]any) (connectionConfig, *dbxpluginsdk.Plu
 	// 公共访问域名只决定直链的形态，能否匿名访问由桶自身策略决定；
 	// 这里只做形态校验（HTTP(S) origin，可带路径，不允许 query/fragment）。
 	result.publicURLBase = trimInvisible(stringValue(config["public_url_base"]))
+	// 与 endpoint 字段对齐：纯主机名（可能带路径）自动按 https 处理，
+	// 避免照抄端点填写习惯后报错；需要 http 的场景显式写协议。
+	if result.publicURLBase != "" && !strings.Contains(result.publicURLBase, "://") {
+		result.publicURLBase = "https://" + result.publicURLBase
+	}
 	if result.publicURLBase != "" {
 		parsedPublic, parseErr := url.Parse(result.publicURLBase)
 		if parseErr != nil || parsedPublic.Host == "" || (parsedPublic.Scheme != "http" && parsedPublic.Scheme != "https") || parsedPublic.RawQuery != "" || parsedPublic.Fragment != "" || parsedPublic.User != nil {
