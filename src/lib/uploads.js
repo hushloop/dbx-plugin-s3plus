@@ -41,7 +41,15 @@ export function resolveUploadTarget(draft, { bucketScoped = false, scopedBucket 
   if (target === TREE_ROOT) return bucketScoped ? TREE_ROOT : null;
   const prefix = target.startsWith("s3://") ? "s3://" : "s3:/";
   const segments = target.slice(prefix.length).split("/").filter(Boolean).map(encodeURIComponent);
-  return segments.length ? `${prefix}${segments.join("/")}/` : bucketScoped ? TREE_ROOT : null;
+  if (!segments.length) return bucketScoped ? TREE_ROOT : null;
+  // Listings keep the bucket in every URI (the backend's objectURI) even on
+  // bucket-scoped connections, and the post-upload refresh compares this
+  // result with the on-screen URI — emit the same form or the refresh never
+  // fires. The backend accepts both shapes; this one just stays canonical.
+  const path = segments.join("/");
+  return bucketScoped && scopedBucket
+    ? `s3://${encodeURIComponent(scopedBucket)}/${path}/`
+    : `s3://${path}/`;
 }
 
 function checkCancelled(signal) {

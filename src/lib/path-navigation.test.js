@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { TREE_ROOT, baseNameOfUri, normalizePathInput, parentOfUri, sameEntryUri } from "./path-navigation.js";
+import { TREE_ROOT, baseNameOfUri, canonicalListUri, normalizePathInput, parentOfUri, sameEntryUri } from "./path-navigation.js";
 
 test("normalizePathInput accepts scheme, slash, and whitespace variants", () => {
   assert.equal(normalizePathInput("s3://bucket/a/b"), "s3://bucket/a/b");
@@ -51,4 +51,32 @@ test("sameEntryUri matches encoded backend URIs against raw pasted paths", () =>
 test("baseNameOfUri decodes the final segment for display", () => {
   assert.equal(baseNameOfUri("s3://bucket/%E5%AF%B9%E8%B4%A6%E5%8D%95/9%E6%9C%88.csv"), "9月.csv");
   assert.equal(baseNameOfUri("s3://bucket/plain.txt"), "plain.txt");
+});
+
+test("canonicalListUri rebuilds typed key paths into the listing's bucket form", () => {
+  const scoped = { bucketScoped: true, scopedBucket: "bucket" };
+  // Regression: typed navigation used to leave currentUri in key form, which
+  // broke breadcrumbs, tree expansion, file location and the post-upload
+  // folder refresh — everything that compares it with listing data.
+  assert.equal(canonicalListUri("s3:/a/b/", scoped), "s3://bucket/a/b/");
+  assert.equal(canonicalListUri("a/b", scoped), "s3://bucket/a/b/");
+  // A pasted full URI strips the bucket once, then re-adds it canonically.
+  assert.equal(canonicalListUri("s3://bucket/a/b", scoped), "s3://bucket/a/b/");
+  // The typed bare bucket name IS the bucket root on a pinned connection —
+  // the same shape the upload dialog's prefill round-trip produces.
+  assert.equal(canonicalListUri("bucket", scoped), TREE_ROOT);
+  // Unicode and spaces survive the round trip through the backend encoding.
+  assert.equal(canonicalListUri("s3:/资料/2026/", scoped), "s3://bucket/%E8%B5%84%E6%96%99/2026/");
+  assert.equal(canonicalListUri("a b/c+d", scoped), "s3://bucket/a%20b/c%2Bd/");
+  // Idempotent: an already-canonical URI re-encodes to itself, not to a
+  // double-encoded variant.
+  const canonical = "s3://bucket/a%20b/c/";
+  assert.equal(canonicalListUri(canonical, scoped), canonical);
+  // Free-roaming connections keep their typed bucket in place.
+  assert.equal(canonicalListUri("bucket/a b", { bucketScoped: false }), "s3://bucket/a%20b/");
+  assert.equal(canonicalListUri("s3://other/a", { bucketScoped: false }), "s3://other/a/");
+  // Roots and unknown-bucket transients pass through unchanged.
+  assert.equal(canonicalListUri(TREE_ROOT, scoped), TREE_ROOT);
+  assert.equal(canonicalListUri("", scoped), "");
+  assert.equal(canonicalListUri("a/b", { bucketScoped: true, scopedBucket: "" }), "s3:/a/b/");
 });

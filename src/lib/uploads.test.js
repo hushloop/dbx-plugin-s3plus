@@ -23,8 +23,9 @@ test("upload targets resolve from the editable draft into encoded base URIs", ()
   assert.equal(resolveUploadTarget("资料/2026/子 目录", { bucketScoped: false }), "s3://%E8%B5%84%E6%96%99/2026/%E5%AD%90%20%E7%9B%AE%E5%BD%95/");
   assert.equal(resolveUploadTarget("bucket", { bucketScoped: false }), "s3://bucket/");
   // Bucket-scoped connections tolerate the pinned bucket in the draft and may
-  // stay empty to target the bucket root.
-  assert.equal(resolveUploadTarget("bucket/base/", { bucketScoped: true, scopedBucket: "bucket" }), "s3:/base/");
+  // stay empty to target the bucket root; subfolders still emit the listing
+  // form (bucket included) so the post-upload refresh recognizes the target.
+  assert.equal(resolveUploadTarget("bucket/base/", { bucketScoped: true, scopedBucket: "bucket" }), "s3://bucket/base/");
   assert.equal(resolveUploadTarget("", { bucketScoped: true, scopedBucket: "bucket" }), "s3:/");
   // Free-roaming connections have no bucket to land in without a path.
   assert.equal(resolveUploadTarget("", { bucketScoped: false }), null);
@@ -45,7 +46,10 @@ test("dialog prefill always names a bucket, including bucket-scoped roots", () =
   assert.equal(uploadDialogPrefill("s3:/mybucket", { bucketScoped: true, scopedBucket: "mybucket" }), "mybucket/mybucket");
   // Prefill and resolve round-trip to the intended target for both shapes.
   assert.equal(resolveUploadTarget(uploadDialogPrefill("s3:/", { bucketScoped: true, scopedBucket: "mybucket" }), { bucketScoped: true, scopedBucket: "mybucket" }), "s3:/");
-  assert.equal(resolveUploadTarget(uploadDialogPrefill("s3:/资料/2026/", { bucketScoped: true, scopedBucket: "mybucket" }), { bucketScoped: true, scopedBucket: "mybucket" }), "s3:/%E8%B5%84%E6%96%99/2026/");
+  // Regression: the bucket-scoped subfolder round-trip must reproduce the
+  // on-screen listing URI exactly, or the post-upload refresh (which compares
+  // the resolved target with the current folder) silently never fires.
+  assert.equal(resolveUploadTarget(uploadDialogPrefill("s3://mybucket/资料/2026/", { bucketScoped: true, scopedBucket: "mybucket" }), { bucketScoped: true, scopedBucket: "mybucket" }), "s3://mybucket/%E8%B5%84%E6%96%99/2026/");
   assert.equal(resolveUploadTarget(uploadDialogPrefill("s3://bucket/base/", { bucketScoped: false }), { bucketScoped: false }), "s3://bucket/base/");
 });
 

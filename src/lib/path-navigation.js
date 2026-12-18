@@ -38,6 +38,36 @@ export function sameEntryUri(left, right) {
   return displayUri(left) === displayUri(right);
 }
 
+// The URI form the backend's listings emit: bucket included (even on
+// bucket-scoped connections, whose typed input is a key path) and every
+// segment percent-encoded. Typed path navigation otherwise leaves currentUri
+// in key form, which silently breaks everything that compares it with listing
+// data: breadcrumbs drop a level, tree ancestors fail the bucket check, the
+// post-upload folder refresh never fires. Idempotent: already-canonical URIs
+// (entry URIs, pasted full s3://bucket/... links) decode and re-encode to
+// themselves. A segment that fails to decode falls back to encoding the raw
+// text — the backend rejects such paths anyway, so the shape stays sane.
+export function canonicalListUri(uri, { bucketScoped = false, scopedBucket = "" } = {}) {
+  if (!uri || uri === TREE_ROOT) return uri;
+  const normalized = normalizePathInput(uri, { bucketScoped, scopedBucket });
+  if (!normalized || normalized === TREE_ROOT) return bucketScoped ? TREE_ROOT : uri;
+  const prefix = normalized.startsWith("s3://") ? "s3://" : "s3:/";
+  const recode = (segment) => {
+    try {
+      return encodeURIComponent(decodeURIComponent(segment));
+    } catch {
+      return encodeURIComponent(segment);
+    }
+  };
+  const segments = normalized.slice(prefix.length).split("/").filter(Boolean).map(recode);
+  if (!segments.length) return bucketScoped ? TREE_ROOT : uri;
+  // With the pinned bucket still unknown (root listing in flight) the key form
+  // is the only honest output — rebuilding would mistake the first key segment
+  // for a bucket name. The backend pins the bucket for that shape anyway.
+  if (bucketScoped) return scopedBucket ? `s3://${encodeURIComponent(scopedBucket)}/${segments.join("/")}/` : `s3:/${segments.join("/")}/`;
+  return `s3://${segments.join("/")}/`;
+}
+
 // The last path segment as a display name.
 export function baseNameOfUri(uri) {
   return displayUri(uri.slice(uri.lastIndexOf("/") + 1));

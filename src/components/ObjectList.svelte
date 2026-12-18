@@ -28,7 +28,8 @@
   function handleContextMenu(event, entry) {
     event.preventDefault();
     event.stopPropagation();
-    onSelect?.(entry);
+    // Select without previewing: a right-click pick must not pop the drawer.
+    onSelect?.(entry, false);
     onContextMenu?.(event, entry);
   }
 
@@ -77,7 +78,7 @@
           <button type="button" class="list-check" role="checkbox" aria-checked={isChecked ? "true" : "false"} aria-label={entry.name} onclick={() => onToggleCheck?.(entry)}>
             {#if isChecked}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3 5 8.8 9.5 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>{/if}
           </button>
-          <button class="entry entry-columns" onclick={() => onSelect?.(entry)} ondblclick={() => onOpen?.(entry)} oncontextmenu={(event) => handleContextMenu(event, entry)}>
+          <button class="entry entry-columns" onclick={() => onSelect?.(entry)} ondblclick={() => onOpen?.(entry)} onkeydown={(event) => { if (event.key === "Enter") { event.preventDefault(); onOpen?.(entry); } }} oncontextmenu={(event) => handleContextMenu(event, entry)}>
             <span class="entry-name" title={entry.name}><FileIcon {entry} /><span>{entry.name}</span></span>
             <span class="entry-meta">{entry.kind === "directory" || entry.kind === "bucket" ? text.folder : entry.contentType || ""}</span>
             <span class="entry-meta entry-size" title={entry.kind === "file" && Number.isFinite(entry.size) ? `${entry.size.toLocaleString(text.locale)} B` : ""}>{formatObjectSize(entry.kind === "file" ? entry.size : undefined, text.locale)}</span>

@@ -11,7 +11,7 @@
   import { clipboardImageMarkdown, clipboardImagePath } from "./lib/clipboard-image.js";
   import { maxDownloadBytes, maxStreamDownloadBytes, readDownload, saveDownload } from "./lib/downloads.js";
   import { formatObjectModified, formatObjectSize, prettyJsonText, sortEntriesDirectoryFirst } from "./lib/object-metadata.js";
-  import { TREE_ROOT, baseNameOfUri, displayUri, normalizePathInput as normalizePathInputFrom, parentOfUri, sameEntryUri } from "./lib/path-navigation.js";
+  import { TREE_ROOT, baseNameOfUri, canonicalListUri, displayUri, normalizePathInput as normalizePathInputFrom, parentOfUri, sameEntryUri } from "./lib/path-navigation.js";
   import { ArrowUp, ChevronRight, ClipboardPaste, Copy, Download, FileArchive, FolderOpen, FolderPlus, FolderUp, History, Info, Link2, ListTree, Lock, PanelRight, Pencil, RefreshCw, Search, Trash2, Upload, X } from "@lucide/svelte";
   // The host inlines only the top-level script into the sandbox document, so
   // dynamic imports resolve against tauri.localhost and 404; preview parsers
@@ -22,7 +22,9 @@
   const providerId = "io.github.hushloop.s3plus.files";
   const previewLimits = { image: 4 * 1024 * 1024, video: 4 * 1024 * 1024, audio: 4 * 1024 * 1024, text: 2 * 1024 * 1024, markdown: 2 * 1024 * 1024, word: 4 * 1024 * 1024, spreadsheet: 2 * 1024 * 1024 };
   const archiveExtensions = new Set(["7z", "bz2", "gz", "rar", "tar", "tgz", "zip"]);
-  const textExtensions = new Set(["c", "conf", "cpp", "css", "go", "h", "html", "ini", "java", "js", "json", "jsx", "log", "py", "rs", "sh", "sql", "toml", "ts", "tsx", "txt", "vue", "xml", "yaml", "yml"]);
+  // Extension-only detection rides the existing text pipeline for free (same
+  // decode, same truncation); no new renderer or dependency per entry.
+  const textExtensions = new Set(["bash", "bat", "c", "cfg", "cmake", "cmd", "conf", "cpp", "cs", "css", "dart", "diff", "dockerfile", "editorconfig", "env", "ex", "fish", "gitattributes", "gitignore", "go", "gradle", "graphql", "h", "hcl", "html", "ini", "java", "js", "json", "jsonl", "jsx", "kt", "log", "lua", "makefile", "md", "mk", "ndjson", "patch", "php", "pl", "pm", "properties", "proto", "ps1", "psm1", "py", "rb", "rst", "rs", "scala", "sh", "sql", "swift", "tex", "tf", "toml", "ts", "tsv", "tsx", "txt", "vue", "xml", "yaml", "yml", "zsh"]);
   const copy = {
     en: {
       locale: "en", size: "Size", modified: "Last modified", modifiedHint: "S3 last-modified time (upload or overwrite), shown in local time.", saving: "Saving",
@@ -358,6 +360,11 @@
 
   async function load(uri = currentUri, append = false) {
     if (!connectionId() || (append && !nextCursor)) return;
+    // Canonicalize to the listing form before anything consumes it: typed key
+    // paths (bucket-scoped connections) and pasted full URIs must end up
+    // identical to entry URIs, or breadcrumbs, tree expansion, file location
+    // and the post-upload refresh all compare unlike shapes.
+    uri = canonicalListUri(uri, { bucketScoped, scopedBucket });
     // A prefix search belongs to the folder it was typed in; carrying it
     // into another folder makes every directory look empty. Console-style
     // behavior: navigating resets the search, refreshing keeps it.
@@ -410,7 +417,7 @@
     }
   }
 
-  async function selectEntry(entry) {
+  async function selectEntry(entry, openDrawer = true) {
     contextMenu = null;
     const requestId = ++previewRequest;
     releasePreviewUrl();
@@ -418,9 +425,16 @@
     previewReader = undefined;
     selected = entry;
     entryMetadata = null;
-    // A closed drawer shows nothing, so skip the preview work entirely;
-    // plain selection keeps the list full-width and loads nothing.
-    if (!previewOpen) return;
+    // A closed drawer used to make plain selection load nothing. Console-style
+    // feedback: a single click on a file should show it, so file selection
+    // opens the drawer. Folders keep selection-only — navigating on a stray
+    // click reads as a bug — and a context-menu pick never previews.
+    if (!previewOpen) {
+      if (entry.kind !== "file" || !openDrawer) return;
+      previewOpen = true;
+      drawerQuick = { loading: false, copied: false, error: "" };
+      drawerCopyState = { key: "", blocked: false };
+    }
     if (entry.kind === "directory" || entry.kind === "bucket") {
       preview = { kind: "empty", value: "", type: text.folder, truncated: false };
       return;
@@ -530,7 +544,9 @@
     const draft = pathDraft;
     pathEditing = false;
     const target = normalizePathInput(draft);
-    if (!target || target.replace(/\/+$/, "") === currentUri.replace(/\/+$/, "")) return;
+    // Compare in listing form: a typed key path must not re-navigate the
+    // folder it already shows just because the URI shapes differ.
+    if (!target || sameEntryUri(canonicalListUri(target, { bucketScoped, scopedBucket }), currentUri)) return;
     await navigateToPath(target);
   }
 
@@ -589,7 +605,10 @@
       // operation targeted whenever it is still on screen — never yank the
       // user back to it.
       const banner = { error, notice };
-      if (currentUri === refreshUri) await load(currentUri);
+      // Compare decoded: listings and resolved upload targets can percent-encode
+      // differently (a "+" folder arrives raw but re-encodes as %2B), and the
+      // refresh must still recognize the folder it is looking at.
+      if (sameEntryUri(currentUri, refreshUri)) await load(currentUri);
       // load() resets the banners; keep what this operation reported, but let
       // a failing refresh surface its own error when the operation had none.
       error = banner.error || error;
@@ -679,7 +698,9 @@
         file,
         name: file.webkitRelativePath || file.name,
         targetUri: targetForFile ? targetForFile(file) : uploadTarget(uploadUri, file),
-        status: "pending", sent: 0, confirming: false, error: "", overwrite: false, controller: null,
+        // Created at enqueue time: pending rows expose a cancel button too,
+        // and aborting before work starts must not be a silent no-op.
+        status: "pending", sent: 0, confirming: false, error: "", overwrite: false, controller: new AbortController(),
       }));
       transfer = { kind: "upload", name: "", sent: 0, total: uploadQueue.reduce((sum, item) => sum + item.file.size, 0), fileIndex: 0, fileCount: uploadQueue.length };
       // Same-name conflicts pause whichever worker hit them first; an "all"
@@ -716,10 +737,10 @@
         onProgress: (processed, confirming) => { item.sent = processed; item.confirming = confirming; refreshAggregate(); },
       });
       const processItem = async (item) => {
-        if (controller.signal.aborted) { item.status = "cancelled"; return; }
+        // A row cancelled while queued aborts its own (pre-created) controller.
+        if (controller.signal.aborted || item.controller.signal.aborted) { item.status = "cancelled"; return; }
         item.status = "uploading";
         item.sent = 0;
-        item.controller = new AbortController();
         const onAbort = () => item.controller.abort();
         controller.signal.addEventListener("abort", onAbort, { once: true });
         try {
@@ -784,7 +805,7 @@
         // Make settled files visible right away: an active prefix search
         // would otherwise keep the just-uploaded names out of the refreshed
         // list, which reads as "the refresh did nothing".
-        if (currentUri === uploadUri && filterQuery) {
+        if (sameEntryUri(currentUri, uploadUri) && filterQuery) {
           clearTimeout(filterTimer);
           filterQuery = "";
         }
@@ -1040,7 +1061,9 @@
     if (active.kind === "delete") {
       cancelDialog();
       await runOperation(async () => {
-        await invoke("filesystem/delete", { uri: active.entry.uri, recursive: active.entry.kind === "directory" });
+        // Recursive deletes run one batched round trip per 1000 keys; the
+        // client budget must cover what the backend allows (15 minutes).
+        await invoke("filesystem/delete", { uri: active.entry.uri, recursive: active.entry.kind === "directory" }, { timeoutMs: 900000 });
         checkedUris = checkedUris.filter((uri) => uri !== active.entry.uri);
         clearPreview();
       });
@@ -1051,7 +1074,7 @@
       cancelDialog();
       await runOperation(async () => {
         for (const entry of targets) {
-          await invoke("filesystem/delete", { uri: entry.uri, recursive: entry.kind === "directory" });
+          await invoke("filesystem/delete", { uri: entry.uri, recursive: entry.kind === "directory" }, { timeoutMs: 900000 });
         }
         const deletedUris = new Set(targets.map((entry) => entry.uri));
         checkedUris = checkedUris.filter((uri) => !deletedUris.has(uri));
@@ -1073,7 +1096,9 @@
       if (active.kind === "create-folder") {
         await invoke("filesystem/createDirectory", { uri: childUri(currentUri, name, true) });
       } else {
-        await invoke("filesystem/rename", { sourceUri: active.entry.uri, targetUri: childUri(parentOfUri(active.entry.uri), name, active.entry.kind === "directory"), overwrite: false });
+        // Directory renames copy object by object server-side; allow the same
+        // long budget the backend grants them.
+        await invoke("filesystem/rename", { sourceUri: active.entry.uri, targetUri: childUri(parentOfUri(active.entry.uri), name, active.entry.kind === "directory"), overwrite: false }, { timeoutMs: 900000 });
       }
     });
   }
@@ -1104,8 +1129,8 @@
     drawerCopyState = { key: "", blocked: false };
   }
 
-  // The drawer opens only through explicit entry points (row button, double
-  // click, context menu, toolbar); plain selection never loads a preview.
+  // The drawer opens through single click on a file, the row button, double
+  // click, context menu, or the toolbar; folder selection never loads one.
   function openPreview(entry) {
     previewOpen = true;
     drawerQuick = { loading: false, copied: false, error: "" };
