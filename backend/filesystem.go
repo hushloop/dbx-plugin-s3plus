@@ -128,8 +128,14 @@ func (plugin *plugin) listObjects(values map[string]any) (any, *dbxpluginsdk.Plu
 		// An empty listing is ambiguous between "folder exists but is empty"
 		// and "nothing under this prefix at all"; a marker-object probe lets
 		// path navigation report a genuine miss instead of a silent empty view.
+		// Any probe error other than a definitive 404 leaves "exists" unset:
+		// an ambiguous answer must never read as a miss.
 		_, err := connection.client.StatObject(context, path.bucket, remotePrefix, minio.StatObjectOptions{})
-		result["exists"] = err == nil
+		if err == nil {
+			result["exists"] = true
+		} else if isNotFound(err) {
+			result["exists"] = false
+		}
 	}
 	return result, nil
 }
@@ -354,6 +360,11 @@ func (plugin *plugin) deleteObject(values map[string]any) (any, *dbxpluginsdk.Pl
 		return nil, invalidParams("S3 delete requires an object URI")
 	}
 	if boolValue(values["recursive"]) && strings.HasSuffix(path.key, "/") {
+		// Batched removal still takes a while on huge prefixes; the recursive
+		// branch gets the long budget while a single-object delete keeps the
+		// standard one (a hung request must not stall the UI for 15 minutes).
+		context, cancel = bulkOperationContext()
+		defer cancel()
 		if pluginError := deletePrefix(context, connection, path); pluginError != nil {
 			return nil, pluginError
 		}
@@ -391,19 +402,34 @@ func (plugin *plugin) renameObject(values map[string]any) (any, *dbxpluginsdk.Pl
 		return nil, invalidParams("S3 rename source and target must differ")
 	}
 	if strings.HasSuffix(source.key, "/") {
+		// A directory rename copies object by object server-side; only this
+		// branch earns the long budget. A hung single-object rename must not
+		// stall the UI for 15 minutes.
+		context, cancel = bulkOperationContext()
+		defer cancel()
 		if !strings.HasSuffix(target.key, "/") {
 			target.key += "/"
 		}
 		if source.key == target.key || strings.HasPrefix(target.key, source.key) || strings.HasPrefix(source.key, target.key) {
 			return nil, invalidParams("S3 directory rename paths cannot overlap")
 		}
-		if !prefixExists(context, connection, source) {
+		sourceExists, pluginError := prefixExists(context, connection, source)
+		if pluginError != nil {
+			return nil, pluginError
+		}
+		if !sourceExists {
 			return nil, remoteError("S3 source directory does not exist: " + source.key)
 		}
 		overwrite := boolValue(values["overwrite"])
 		targetFile := objectPath{bucket: target.bucket, key: strings.TrimSuffix(target.key, "/")}
-		targetHasFile := objectExists(context, connection, targetFile)
-		targetHasPrefix := prefixExists(context, connection, target)
+		targetHasFile, pluginError := objectExists(context, connection, targetFile)
+		if pluginError != nil {
+			return nil, pluginError
+		}
+		targetHasPrefix, pluginError := prefixExists(context, connection, target)
+		if pluginError != nil {
+			return nil, pluginError
+		}
 		if (targetHasFile || targetHasPrefix) && !overwrite {
 			return nil, remoteError("S3 target object already exists: " + strings.TrimSuffix(target.key, "/"))
 		}
@@ -429,8 +455,14 @@ func (plugin *plugin) renameObject(values map[string]any) (any, *dbxpluginsdk.Pl
 	if strings.HasSuffix(target.key, "/") {
 		return nil, invalidParams("S3 file target cannot be a directory URI")
 	}
-	if !boolValue(values["overwrite"]) && objectExists(context, connection, target) {
-		return nil, remoteError("S3 target object already exists: " + target.key)
+	if !boolValue(values["overwrite"]) {
+		targetExists, pluginError := objectExists(context, connection, target)
+		if pluginError != nil {
+			return nil, pluginError
+		}
+		if targetExists {
+			return nil, remoteError("S3 target object already exists: " + target.key)
+		}
 	}
 	remoteSource := connection.remotePath(source)
 	remoteTarget := connection.remotePath(target)
@@ -444,35 +476,100 @@ func (plugin *plugin) renameObject(values map[string]any) (any, *dbxpluginsdk.Pl
 	return map[string]any{"success": true, "message": "S3 object renamed"}, nil
 }
 
-func objectExists(context context.Context, connection *s3Connection, path objectPath) bool {
+// Existence probes distinguish "absent" from "cannot tell": only a definitive
+// 404 reads as absent, so a failed check never silently enables an overwrite.
+func objectExists(context context.Context, connection *s3Connection, path objectPath) (bool, *dbxpluginsdk.PluginError) {
 	remotePath := connection.remotePath(path)
 	_, err := connection.client.StatObject(context, remotePath.bucket, remotePath.key, minio.StatObjectOptions{})
-	return err == nil
+	if err == nil {
+		return true, nil
+	}
+	if isNotFound(err) {
+		return false, nil
+	}
+	return false, remoteError("S3 existence check failed: " + err.Error())
 }
 
-func prefixExists(parentContext context.Context, connection *s3Connection, path objectPath) bool {
+func prefixExists(parentContext context.Context, connection *s3Connection, path objectPath) (bool, *dbxpluginsdk.PluginError) {
 	childContext, cancel := context.WithCancel(parentContext)
 	defer cancel()
 	remotePath := connection.remotePath(path)
 	objects := listObjectsCompatible(childContext, connection.client, remotePath.bucket, minio.ListObjectsOptions{Prefix: remotePath.key, Recursive: true, MaxKeys: 1})
 	for object := range objects {
-		return object.Err == nil
+		if object.Err == nil {
+			return true, nil
+		}
+		if isNotFound(object.Err) {
+			return false, nil
+		}
+		return false, remoteError("S3 existence check failed: " + object.Err.Error())
 	}
-	return false
+	return false, nil
 }
 
 func deletePrefix(context context.Context, connection *s3Connection, path objectPath) *dbxpluginsdk.PluginError {
 	remotePath := connection.remotePath(path)
 	objects := listObjectsCompatible(context, connection.client, remotePath.bucket, minio.ListObjectsOptions{Prefix: remotePath.key, Recursive: true})
+	// Batch removal: one request per up-to-1000-key batch instead of one round
+	// trip per object. Keys only, no VersionID — the previous per-object path
+	// also deleted just the latest version (a delete marker on versioned
+	// buckets), and that semantics must not change here.
+	keys := make(chan minio.ObjectInfo)
+	removeErrors := connection.client.RemoveObjects(context, remotePath.bucket, keys, minio.RemoveObjectsOptions{})
+	var listErr, removeErr error
+	batchUnsupported := false
+	go func() {
+		defer close(keys)
+		for object := range objects {
+			if object.Err != nil {
+				listErr = object.Err
+				return
+			}
+			keys <- minio.ObjectInfo{Key: object.Key}
+		}
+	}()
+	for result := range removeErrors {
+		if result.Err == nil {
+			continue
+		}
+		if isUnsupportedBulkDelete(result.Err) {
+			batchUnsupported = true
+			continue
+		}
+		if removeErr == nil {
+			removeErr = result.Err
+		}
+	}
+	if batchUnsupported {
+		return deletePrefixOneByOne(context, connection, remotePath)
+	}
+	if listErr != nil {
+		return remoteError("S3 recursive delete listing failed: " + listErr.Error())
+	}
+	if removeErr != nil {
+		return remoteError("S3 recursive delete failed: " + removeErr.Error())
+	}
+	return nil
+}
+
+// deletePrefixOneByOne is the compatibility path for endpoints without the
+// bulk-delete API: it re-lists the prefix and removes objects individually.
+func deletePrefixOneByOne(context context.Context, connection *s3Connection, remotePath objectPath) *dbxpluginsdk.PluginError {
+	objects := listObjectsCompatible(context, connection.client, remotePath.bucket, minio.ListObjectsOptions{Prefix: remotePath.key, Recursive: true})
 	for object := range objects {
 		if object.Err != nil {
 			return remoteError("S3 recursive delete listing failed: " + object.Err.Error())
 		}
-		if err := connection.client.RemoveObject(context, path.bucket, object.Key, minio.RemoveObjectOptions{}); err != nil {
+		if err := connection.client.RemoveObject(context, remotePath.bucket, object.Key, minio.RemoveObjectOptions{}); err != nil {
 			return remoteError("S3 recursive delete failed: " + err.Error())
 		}
 	}
 	return nil
+}
+
+func isUnsupportedBulkDelete(err error) bool {
+	response := minio.ToErrorResponse(err)
+	return response.StatusCode == 405 || response.Code == "MethodNotAllowed" || response.Code == "NotImplemented"
 }
 
 func copyPrefix(context context.Context, connection *s3Connection, source objectPath, target objectPath) *dbxpluginsdk.PluginError {

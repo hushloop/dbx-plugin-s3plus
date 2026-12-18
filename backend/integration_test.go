@@ -73,6 +73,27 @@ func newFakeS3Server(bucket string) (*fakeS3Server, *httptest.Server) {
 	return fake, httptest.NewServer(fake)
 }
 
+type fakeBulkDeleteRequest struct {
+	XMLName xml.Name `xml:"Delete"`
+	Keys    []string `xml:"Object>Key"`
+}
+
+func (fake *fakeS3Server) deleteObjects(response http.ResponseWriter, request *http.Request) {
+	fake.mutex.Lock()
+	defer fake.mutex.Unlock()
+	var payload fakeBulkDeleteRequest
+	if err := xml.NewDecoder(request.Body).Decode(&payload); err != nil {
+		response.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	for _, key := range payload.Keys {
+		delete(fake.objects, key)
+	}
+	response.Header().Set("Content-Type", "application/xml")
+	response.WriteHeader(http.StatusOK)
+	_, _ = response.Write([]byte(`<DeleteResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"></DeleteResult>`))
+}
+
 func (fake *fakeS3Server) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	bucket, key, ok := splitFakeS3Path(request.URL.Path)
 	if !ok || bucket != fake.bucket {
@@ -87,6 +108,10 @@ func (fake *fakeS3Server) ServeHTTP(response http.ResponseWriter, request *http.
 			return
 		}
 		fake.list(response, request)
+		return
+	}
+	if request.Method == http.MethodPost && key == "" && request.URL.Query().Has("delete") {
+		fake.deleteObjects(response, request)
 		return
 	}
 

@@ -67,3 +67,7 @@ func remoteError(message string) *dbxpluginsdk.PluginError {
 func operationContext() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), operationTimeout)
 }
+
+func bulkOperationContext() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.Background(), bulkOperationTimeout)
+}

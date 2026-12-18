@@ -9,6 +9,18 @@ import (
 	dbxpluginsdk "github.com/t8y2/dbx/plugins/sdk/go/dbx-plugin-sdk"
 )
 
+// isNotFound reports whether an S3 error is a definitive miss (the object or
+// bucket is genuinely absent). Anything else — permissions, throttling, a
+// network blip — is ambiguous and must fail the calling operation instead of
+// reading as "the object is not there", which would let an overwrite proceed.
+func isNotFound(err error) bool {
+	if err == nil {
+		return false
+	}
+	response := minio.ToErrorResponse(err)
+	return response.StatusCode == 404 || response.Code == "NoSuchKey" || response.Code == "NotFound"
+}
+
 func writeOptions(ctx context.Context, connection *s3Connection, path objectPath, values map[string]any) (minio.PutObjectOptions, *dbxpluginsdk.PluginError) {
 	options := minio.PutObjectOptions{ContentType: stringValue(values["contentType"])}
 	if options.ContentType == "" {
@@ -17,11 +29,8 @@ func writeOptions(ctx context.Context, connection *s3Connection, path objectPath
 	remote := connection.remotePath(path)
 	metadata, err := connection.client.StatObject(ctx, remote.bucket, remote.key, minio.StatObjectOptions{})
 	exists := err == nil
-	if err != nil {
-		response := minio.ToErrorResponse(err)
-		if response.StatusCode != 404 && response.Code != "NoSuchKey" && response.Code != "NotFound" {
-			return options, remoteError("S3 object check failed: " + err.Error())
-		}
+	if err != nil && !isNotFound(err) {
+		return options, remoteError("S3 object check failed: " + err.Error())
 	}
 	create, overwrite := boolValue(values["create"]), boolValue(values["overwrite"])
 	etag := stringValue(values["etag"])

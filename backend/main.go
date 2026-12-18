@@ -21,6 +21,9 @@ const (
 	maxPageSize          = 1000
 	maxDirectoryScanKeys = 3000
 	operationTimeout     = 30 * time.Second
+	// Recursive deletes and directory renames issue one S3 round trip per
+	// object; a few hundred entries already outgrow the standard budget.
+	bulkOperationTimeout = 15 * time.Minute
 	defaultShareExpires  = 24 * 60 * 60
 	maxShareExpires      = 7 * 24 * 60 * 60
 )
