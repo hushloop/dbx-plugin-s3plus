@@ -14,7 +14,7 @@
     "host.clipboard:read",
     "host.storage"
   ],
-  "source": "https://github.com/hushloop/dbx-plugin-s3plus/tree/v0.5.1",
+  "source": "https://github.com/hushloop/dbx-plugin-s3plus/tree/v0.5.2",
   "homepage": "https://github.com/hushloop/dbx-plugin-s3plus",
   "license": "Apache-2.0",
   "releaseNotes": "Large-file uploads now run several 16 MiB multipart parts in parallel instead of one-by-one stop-and-wait streaming, roughly doubling end-to-end throughput while uploads stay cancellable and memory-bounded, and the upload target directory auto-refreshes after uploads complete. The bundled SheetJS parser is upgraded to xlsx 0.20.3 via the official CDN (CVE-2023-30533 and CVE-2024-22363 no longer applicable). This entry replaces the legacy io.github.xinmengzou.s3plus listing (the maintainer's GitHub account was renamed from xinmengzou to hushloop; the plugin identity was re-registered accordingly) and introduces a new S3-cloud brand icon. README and NOTICE add provenance and acknowledgements sections.",

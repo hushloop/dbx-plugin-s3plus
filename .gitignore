@@ -3,9 +3,11 @@
 /ui/assets/
 /.dbx-dev/
 .dbx-repository-signing-key.env
+/github-ssh-key.pub.txt
 .DS_Store
 *.log
 /docs/
 
 # UI 构建产物(由 vite 生成,不入库)
 /ui/index.html
+.zcode/

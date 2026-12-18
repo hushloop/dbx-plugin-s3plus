@@ -11,7 +11,7 @@ import (
 
 const (
 	pluginID             = "io.github.hushloop.s3plus"
-	pluginVersion        = "0.5.1"
+	pluginVersion        = "0.5.2"
 	filesystemProvider   = "io.github.hushloop.s3plus.files"
 	maxInlineBytes       = 4 * 1024 * 1024
 	streamChunkBytes     = 256 * 1024
